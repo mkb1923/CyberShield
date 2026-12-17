@@ -1,0 +1,44 @@
+name: CyberShield
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install -r backend/dev.txt
+      - run: ruff check backend && ruff format --check backend
+      - run: python -m pytest -q
+        working-directory: backend
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - run: npm install --no-save --prefix tests/e2e playwright@1.56.1
+      - run: tests/e2e/node_modules/.bin/playwright install --with-deps chromium
+      - run: bash tests/e2e/run.sh
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: CyberShield
+          include-hidden-files: true
+          path: |
+            backend/app/**/*.py
+            backend/migrations/**/*.py
+            backend/alembic.ini
+            backend/requirements.txt
+            backend/Dockerfile
+            frontend/src
+            frontend/*.json
+            frontend/index.html
+            frontend/nginx.conf
+            frontend/Dockerfile
+            compose.yaml
+            README.md
+            .env.example

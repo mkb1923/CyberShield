@@ -1,0 +1,67 @@
+main {width:min(1540px,95%);margin:0 auto}
+header{padding:10px 2.5%;background:#0d1829}
+.jump{margin:0 0 16px;border-bottom:1px solid #243852;gap:24px}
+.jump a,.jump a[aria-current]{padding:14px 0 11px;color:#9bafc9;text-decoration:none;border-bottom:3px solid transparent}
+.jump a[aria-current],.jump a:hover{color:#69e3ff;border-color:currentColor}
+.events{padding:18px;background:#0e192a;border-radius:9px}
+.board{background:none;border:none;padding:0;overflow:visible;display:flow-root}
+h1{font-size:23px;margin:4px 0 12px}h2{font-size:17px;margin:16px 0 10px}
+h3{font-size:14px;margin:0 0 10px;color:#dce8fb}
+h3 small{letter-spacing:0;color:#9babbe;float:right;font-weight:500}
+.board>details{float:right;margin-top:-50px;border:0}
+.board>details[open]{float:none;margin:0;background:#102035;padding:14px}
+.cards,.metrics,.overview,.graphs,.stats{gap:12px;margin:12px 0}
+.cards button{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:13px;border-left:3px solid;border-radius:8px;background:linear-gradient(110deg,color-mix(in srgb,currentColor 10%,#0d192a),#101c2d)}
+.cards button[aria-pressed=true]{outline:1px solid}
+.cards .symbol{width:24px;height:24px;margin:0}
+.cards svg:not(.symbol){grid-column:1/-1;height:23px;margin:0}
+.cards .level0{color:#ff7187}.cards .level1{color:#ffa267}.cards .level2{color:#f5d568}.cards .level3{color:#53dcb1}
+.stats{display:flex;flex-wrap:wrap;gap:8px 28px}
+.stats span{color:#a8bad0;font-size:13px}.stats b{color:#fff;margin-left:8px}
+.overview,.graphs{display:grid;grid-template-columns:1.1fr 1fr}
+.graphs{margin:0;grid-template-columns:1fr;grid-template-rows:1.2fr 1fr}
+.graphs>div,.atlas,.metrics>div,.scroll{background:#101d30;border:1px solid #253852;border-radius:8px;padding:14px;min-width:0}
+.graphs>div>svg,.atlas svg{display:block;width:100%;max-height:175px;margin:0}
+.atlas svg{max-height:235px;background:radial-gradient(#263f56 1px,transparent 1px) 0 0/14px 14px}
+.graphs text{font:9px system-ui;text-anchor:middle;fill:#bfd2e6}
+.ring{display:flex;align-items:center;justify-content:space-around;gap:14px;line-height:1.9}
+.ring svg{width:38%;max-height:126px;margin:0}
+.source{display:flex;align-items:center;gap:14px;border-top:1px solid #263951;padding:5px 0;font-size:13px;overflow-wrap:anywhere}
+.empty{padding:16px;text-align:center;color:#99afc9}
+.scroll{overflow:auto;max-height:440px;padding:0;margin:12px 0}
+.alarms{min-width:810px;font-variant-numeric:tabular-nums}
+.alarms td,.alarms th{padding:10px;min-width:65px}
+.alarms th{position:sticky;top:0;white-space:nowrap}
+.alarms button{padding:0;background:none;border:none;color:#8fdafa}
+.alarms th button{color:#c2cee2;width:100%;text-align:left}
+.alarms th[aria-sort=none] button{color:#9aaec6}
+.alarms tbody tr{cursor:pointer}.alarms tbody tr:hover{background:#1a3048}
+.alarms strong{font-size:14px;letter-spacing:0}
+.pill{display:inline-block;white-space:nowrap;border-radius:5px;padding:2px 8px;background:color-mix(in srgb,currentColor 12%,transparent);font-weight:600}
+dialog{margin:0 0 0 auto;width:min(500px,100vw);max-width:100%;height:100dvh;max-height:100dvh;border:0;border-left:1px solid #395068;background:#101e32;color:#edf5ff;padding:0;overflow-wrap:anywhere}
+dialog[open]{animation:slide .18s ease-out}
+dialog::backdrop{background:#030912b5}
+dialog article{min-height:100%;padding:24px}
+dialog h2{clear:both;font-size:21px}
+dialog .dismiss{float:right}dialog a{color:#68dcff}
+dialog .case form{grid-template-columns:1fr}
+body:has(dialog[open]){overflow:hidden}
+[role=alert]{color:#ff93a2}
+@keyframes slide{from{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+@media(max-width:850px){
+.overview{grid-template-columns:1fr}
+.board>details{float:none;margin:0}
+.jump{gap:4px 16px}.jump a{padding:7px 0}
+.cards button{gap:5px;padding:8px;font-size:13px}.cards b{font-size:19px}
+header{gap:9px}header strong{font-size:18px}
+.stats{gap:5px 12px}
+}
+@media(min-width:1100px){
+ .overview{grid-template-columns:1.12fr .78fr 1.26fr;align-items:stretch}
+ .graphs{display:contents}
+ .graphs>div>svg,.ring{margin-top:34px}
+ .atlas svg{max-height:190px}
+ .cards button{padding:10px 14px}
+ .cards svg:not(.symbol){height:18px}
+}
