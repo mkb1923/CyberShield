@@ -24,6 +24,8 @@ security limits them to the alert's organization.
 """
 
 import re
+import weakref
+from functools import lru_cache
 from datetime import timedelta
 from ipaddress import ip_address, ip_network
 from statistics import mean, pstdev
@@ -76,6 +78,7 @@ INTERNAL = [
 ]
 
 
+@lru_cache(maxsize=8192)
 def network(ip):
     """Familiarity unit: the public /24 (/64), or the exact private address.
 
@@ -138,21 +141,32 @@ def is_familiar(known, account, ip):
     return str(ip) in addrs or network(ip) in nets
 
 
-def _critical(c, hosts):
+def _critical_assets(c):
+    """Critical asset names and values of the organization, once per transaction."""
     from .schema_v9 import assets
+    from .tenancy import current
 
-    if not hosts:
-        return []
-    rows = c.execute(
-        sa.select(assets.c.value, assets.c.risk, assets.c.tags).where(
-            sa.or_(assets.c.value.in_(sorted(hosts)), assets.c.name.in_(sorted(hosts)))
-        )
-    ).all()
-    return sorted(
-        str(v)
-        for v, risk, tags in rows
-        if (risk or 0) >= 70 or "critical" in [str(t).lower() for t in (tags or [])]
-    )
+    tx, org = c.get_transaction(), current()
+    cache = c.info.get("cs_critical")
+    if cache is None or cache[0]() is not tx or cache[1] != org:
+        rows = c.execute(
+            sa.select(
+                assets.c.value, assets.c.name, assets.c.risk, assets.c.tags
+            ).where(sa.or_(assets.c.risk >= 70, assets.c.tags.is_not(None)))
+        ).all()
+        names = set()
+        for value, name, risk, tags in rows:
+            tags = tags if isinstance(tags, list) else []
+            if (risk or 0) >= 70 or "critical" in [str(t).lower() for t in tags]:
+                names.update(str(x) for x in (value, name) if x)
+        cache = (weakref.ref(tx), org, names)
+        c.info["cs_critical"] = cache
+    return cache[2]
+
+
+def _critical(c, hosts):
+    critical = _critical_assets(c) if hosts else set()
+    return sorted(h for h in hosts if h in critical)
 
 
 def _cadence(times):

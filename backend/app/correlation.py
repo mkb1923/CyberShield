@@ -13,6 +13,8 @@ from math import ceil
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
+import weakref
+
 import sqlalchemy as sa
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
@@ -109,16 +111,43 @@ def config(c):
     return cfg
 
 
+def _active_suppressions(c, now):
+    """Active suppressions of this transaction's organization, read once.
+
+    Cached per transaction (RLS scopes the read to the organization); the
+    worker checks thousands of candidate groups per batch and almost none are
+    suppressed, so one SELECT replaces one UPDATE per candidate.
+    """
+    from .tenancy import current
+
+    tx = c.get_transaction()
+    org = current()
+    cache = c.info.get("cs_suppressions")
+    # A weak reference (not id()) so a later transaction never reuses the set.
+    if cache is None or cache[0]() is not tx or cache[1] != org:
+        rows = c.execute(
+            sa.select(
+                suppressions.c.rule, suppressions.c.dimension, suppressions.c.group_key
+            ).where(suppressions.c.until > now)
+        ).all()
+        cache = (weakref.ref(tx), org, {tuple(x) for x in rows})
+        c.info["cs_suppressions"] = cache
+    return cache[2]
+
+
 def suppressed(c, rule, dimension, key):
     """True (and counted) when an active analyst suppression matches."""
     now = datetime.now(timezone.utc)
+    key = str(key)[:255]
+    if (rule, dimension, key) not in _active_suppressions(c, now):
+        return False
     return bool(
         c.execute(
             suppressions.update()
             .where(
                 suppressions.c.rule == rule,
                 suppressions.c.dimension == dimension,
-                suppressions.c.group_key == str(key)[:255],
+                suppressions.c.group_key == key,
                 suppressions.c.until > now,
             )
             .values(hits=suppressions.c.hits + 1)

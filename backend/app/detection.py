@@ -216,23 +216,36 @@ def persist(c, matches, rules=None):
         return
     version = next(iter(matches.values()))[0]["version"]
     active = {}
-    closed = set()
     for row in c.execute(
-        sa.select(cases, alerts.c.rule)
+        sa.select(cases.c.id, cases.c.groups, alerts.c.rule)
         .join(alerts)
-        .where(alerts.c.version == version)
+        .where(alerts.c.version == version, cases.c.status.not_in(TERMINAL))
         .order_by(cases.c.id)
     ):
-        if row.status in TERMINAL:
-            closed.update(
-                (row.rule, i)
-                for i in c.scalars(
-                    sa.select(links.c.raw_id).where(links.c.alert_id == row.id)
+        for d, k in row.groups:
+            active[row.rule, d, k] = row.id
+    # Triggers already explained by a resolved or closed alert of this rule
+    # version. Only this batch's anchors are looked up (formerly every link
+    # of every closed alert was read on each batch, growing without bound).
+    anchors = sorted({anchor for _, anchor in matches})
+    closed = set()
+    for i in range(0, len(anchors), 5000):
+        closed.update(
+            (rule, raw_id)
+            for rule, raw_id in c.execute(
+                sa.select(alerts.c.rule, links.c.raw_id)
+                .select_from(
+                    links.join(alerts, alerts.c.id == links.c.alert_id).join(
+                        cases, cases.c.id == alerts.c.id
+                    )
+                )
+                .where(
+                    alerts.c.version == version,
+                    cases.c.status.in_(TERMINAL),
+                    links.c.raw_id.in_(anchors[i : i + 5000]),
                 )
             )
-        else:
-            for d, k in row.groups:
-                active[row.rule, d, k] = row.id
+        )
     pending = {}
     covered = {}
     created = []
@@ -309,15 +322,39 @@ def persist(c, matches, rules=None):
             .order_by(e.c.raw_id.desc())
         )
         count = int(count)
+        values = risk(weight, count, threshold)
+        if getattr(rules, "context_scoring", 0):
+            from .auth_context import assess
+            from .schema_v8 import alerts as full
+
+            # Re-assess the whole evidence set so a later familiar batch can
+            # never dilute an earlier unfamiliar one (bounded to 5000 events).
+            evidence_ids = c.scalars(
+                sa.select(links.c.raw_id)
+                .where(links.c.alert_id == aid)
+                .order_by(links.c.raw_id.desc())
+                .limit(5000)
+            ).all()
+            points, factors = assess(c, rule, evidence_ids)
+            if factors:
+                score = max(0, min(100, values["score"] + points))
+                values.update(
+                    score=score,
+                    severity=["Düşük", "Orta", "Yüksek", "Kritik"][min(3, score // 25)],
+                    risk=dict(values["risk"], context=points),
+                    details=dict(
+                        c.scalar(sa.select(full.c.details).where(full.c.id == aid))
+                        or {},
+                        context=factors,
+                        context_points=points,
+                    ),
+                )
+        from .schema_v8 import alerts as full
+
         c.execute(
-            alerts.update()
-            .where(alerts.c.id == aid)
-            .values(
-                anchor=anchor,
-                occurred_at=last,
-                observed=count,
-                **risk(weight, count, threshold),
-            )
+            full.update()
+            .where(full.c.id == aid)
+            .values(anchor=anchor, occurred_at=last, observed=count, **values)
         )
         stmt = (
             cases.update().where(cases.c.id == aid)

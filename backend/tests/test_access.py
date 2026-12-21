@@ -457,6 +457,14 @@ def test_repeat():
     assert event["attributes"]["attempts"] == 10
 
 
+def scored(alert, base):
+    """Rule score plus the V13 context points, which must be explained."""
+    factors = (alert.get("details") or {}).get("context") or []
+    points = sum(f["points"] for f in factors)
+    assert all(f["reason"] for f in factors)
+    return alert["score"] == max(0, min(100, base + points))
+
+
 def send_lines(client, *lines, kind="linux"):
     from app.worker import process
 
@@ -483,12 +491,12 @@ def test_late_and_repeat(client):
     critical = [x for x in items if x["rule"] == "success_after_failures"]
     assert len(items) == 2 and len(critical) == 1
     assert all(
-        x["score"] == 75 and x["observed"] == 10 and len(x["evidence"]) == 3
+        scored(x, 75) and x["observed"] == 10 and len(x["evidence"]) == 3
         for x in critical
     )
     items = send_lines(client, ssh("00:02", 15))
     critical = [x for x in items if x["rule"] == "success_after_failures"]
-    assert len(critical) == 1 and all(x["score"] == 85 for x in critical)
+    assert len(critical) == 1 and all(scored(x, 85) for x in critical)
 
 
 def test_spray(client):
@@ -560,10 +568,11 @@ def test_flood(client, split):
     else:
         result = send_lines(client, *failures, ok)
     assert len(result) == 2
-    assert {a["rule"]: a["score"] for a in result} == {
-        "brute_force": 60,
-        "success_after_failures": 85,
-    }
+    base = {"brute_force": 60, "success_after_failures": 85}
+    assert {a["rule"] for a in result} == set(base)
+    assert all(scored(a, base[a["rule"]]) for a in result)
+    # The source never succeeded before: the context raises, never lowers.
+    assert all(a["details"]["context_points"] > 0 for a in result)
     for a in result:
         assert a["observed"] == 100
         assert len(a["evidence"]) == 100 + (a["severity"] == "Kritik")
