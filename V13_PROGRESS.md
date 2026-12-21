@@ -1,26 +1,39 @@
-# V13 foundation
+# CyberShield V13 · Phase 1
 
-- Baseline 27b341b from supplied ZIP, no upstream Git metadata. Work on v13/foundation.
-- Inspected 001–016, Compose, application and CI. No database supplied. PostgreSQL 16.16 isolated on loopback 55439.
-- Initial invalid environment run (unavailable socket, Redis client dependency conflict) had 157 failures, 27 errors, 36 passes. Restored pinned Redis client and switched to authenticated TCP. Rerun pending.
-- Pending migration drift checks, upgrade fixtures, runtime audit, deployment tests and UI plan. Docker unavailable here.
+**Open gate** — Docker startup and restart require a host with a working daemon. No production connection, volume deletion, push or ZIP generation. Baseline 27b341b reflects the supplied archive, which contained no Git history. Branch v13/foundation.
 
-## Migration checkpoint
-- Verified one 001–016 chain. Scalar hash function already present. No evidence explaining who/what marked the damaged database 009. The 009 backfill rewrites tenant assignments and must never be replayed automatically.
-- Added transactional advisory lock, bounded lock wait, pre/post checks for migration landmarks, RLS, role privileges, audit trigger/signatures and recovery schema. Unknown pre-011 recovery tables block without mutation, even empty ones.
-- Real PG 16.16 tests passed (25, migration + tenancy). Includes 007–010, synthetic repaired 016, repeated head, forced drift, lock conflict and audit tampering. Separate 58-test access/tenancy run passed. Full suite requires keeping PG alive in same command session (193 passed, 27 connection errors with server stopped).
+## Implemented
 
-## Identity and API
-- Require atomic challenge deletion before issuing an MFA session. Lost claims roll back recovery-code consumption. Identity suite 12 passed.
-- Reset organization context in finally. Fail closed with 503 on Redis/DB outages. Added alternate Redis port support for isolated API and workers. Live dependency test pending.
+- Verified linear revisions 001–016. The origin of the false 009 stamp is unknown. Alembic trusted it, 010 depended on missing V9 columns and 011 create_all skipped existing recovery tables regardless of shape. The supplied 010 already used scalar hash arguments.
+- Transactional pre/post checks, advisory migration lock, 15s lock wait, SCRAM role creation and refusal of RLS-bypassing roles. Checks include V8/V9 columns, tenant policy presence, audit signatures and trigger, MFA and later migration landmarks. These are targeted checks, not a full schema diff.
+- Single-use MFA challenge claim with recovery-code rollback, request context cleanup, 503 for unavailable dependencies, scoped first-admin lock, global rule version serialization and narrow idempotency retries.
+- Compose now waits for Redis for workers, persists AOF, allows a separate web port and extends shutdown grace. Insights handles signals. Stopped heartbeats fail health checks. Isolated E2E script preserves volumes.
+- Kept existing React application, shared WebSocket, explicitly marked demo organization and operational data separation. See docs/V13_UI_PLAN.md.
 
-## Deployment checkpoint
-- Restored default-org RLS context for bootstrap locking and the Compose check. Added Redis readiness dependency, named AOF storage, worker shutdown handling, alternate web port and isolated restart script without volume deletion.
-- 230 passed, 0 failed/errors/skips on PG-enabled regression run. FastAPI TestClient deprecation warning. Health subset 4 passed. Frontend npm ci and build passed.
-- Native PG 16.16 fresh SCRAM role + repeated migrations, Redis 7.4.7, API, worker, insights and Chromium 141 passed. Stopped Redis yielded livez 200 / ready 503 / me 503. Recovered Redis and restarted API. Browser login, WebSocket, sidebar, 10-line ingestion and alert/incident link in 2417 ms. Both workers stopped cleanly.
-- Compose v2.39.4 config passed. Docker socket unavailable. Browser used a temporary ASGI static-file router instead of nginx. No real production database used.
+## Verification
 
-## Concurrency
-- Block backward stamps that would replay V8–V10 backfills. Serialize global rule number allocation across tenants. Restrict ingestion retries to the tenant idempotency index.
-- New parallel PostgreSQL test requires distinct rule versions and one accepted batch across four submissions. Full suite rerun in progress.
-- Repeated the native browser smoke test through nginx 1.26.3 using local ports, static path and upstream. Passed in 2364 ms from ingest to alert/incident. Docker DNS and container lifecycle still unverified.
+- Final backend suite with PostgreSQL 16.16 on loopback 55439 ran in 120.67s. 232 passed, 0 failed, 0 errors, 0 skipped. One Starlette TestClient deprecation warning. Existing unit tests also use SQLite and fakeredis.
+- Real PG fresh upgrades, 007–010, synthetic repaired 016, repeated head, wrong stamps in both directions, empty/populated legacy collisions, lock contention, disabled RLS/trigger, audit backfill, concurrent inserts, tamper and signed bundle checks. Auth, MFA, cross-tenant, queue, concurrent ingestion, rule changes, alerts, incidents and response approvals covered.
+- Native second fresh cluster on 55440 with SCRAM shield login, Redis 7.4.7 on 16389, Uvicorn, both workers and nginx 1.26.3 on 18082. Localized key path, nginx port, root and upstream for this run. Both workers healthy. Redis interruption returned livez 200, ready and me 503. Redis recovery and API restart restored readiness. HTTP login, audit permissions, logout and revocation passed. Chromium 141 login, WebSocket, sidebar and 10-line synthetic ingestion to alert and incident link passed in 2364 ms. Both workers exited cleanly.
+- Ruff check and format, pip check, npm ci, TypeScript/Vite build and npm audit --omit=dev passed. Compose 2.39.4 config passed for core and monitoring. Docker daemon socket unavailable. No container, Docker DNS or image-build verification.
+- Superseded harness attempts had 157 failures and 27 errors with conflicting Redis client and blocked Unix sockets, then 27 connection errors when the test server exited. Corrected the environment and ran the full suite in one session.
+
+## Deployment and limits
+
+Use a fresh project name and unused port in a clean checkout. Never attach production volumes for a trial.
+
+```sh
+export CS_WEB_PORT=18080 ORIGIN=http://localhost:18080 APP_VERSION=13-dev
+docker compose -p cs13trial config --quiet
+docker compose -p cs13trial up -d --build --wait --wait-timeout 240
+docker compose -p cs13trial ps -a
+docker compose -p cs13trial exec api python -m app.bootstrap
+docker compose -p cs13trial run --rm --no-deps migrate python -m app.maintenance audit-verify
+curl -fsS http://localhost:18080/api/ready
+```
+
+Bootstrap is for an empty installation only. For the separate restart smoke test install Playwright as in CI and run CS_WEB_PORT=18081 bash tests/e2e/run.sh. It leaves test volumes intact.
+
+For existing deployments, preserve the database and matching keys together. Test a verified backup on an isolated host. If validation stops, compare the reported objects with a clean matching revision. Never stamp around failures or blindly replay 009, which reassigns audit ownership. Review legacy table dependencies, grants and MFA usage. Archive only confirmed empty tables under operator supervision. Populated legacy schemas require a separately verified conversion retaining hashes and consumption state. The original repaired database was unavailable.
+
+Residual risks include application-controlled tenant settings, explicitly filtered global credential/audit tables, and retention allowing prefix removal. Restrict application-role access and retain independent signed audit snapshots. Review any unexpected 503 against recorded state before retrying a write. No production load or exhaustive security assessment performed.
