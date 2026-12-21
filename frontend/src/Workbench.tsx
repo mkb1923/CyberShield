@@ -1,3 +1,4 @@
+import { ui } from "./i18n";
 /* V10 screens: investigation workbench, approval inbox, governance, evidence
    files, compliance workspace, correlation settings, connectors and audit
    verification history. All texts come from t() keys (TR/EN). */
@@ -209,13 +210,13 @@ function EvidenceFiles({ id, role }: { id: number; role: string }) {
       ) : (
         <div className="tablewrap">
           <table>
-            <thead><tr><th>{t("wb.ev.name")}</th><th>{t("wb.ev.category")}</th><th>{t("wb.ev.size")}</th><th>SHA-256</th><th>{t("wb.ev.added")}</th><th /></tr></thead>
+            <thead><tr><th>{t("wb.ev.name")}</th><th>{t("wb.ev.category")}</th><th>{t("wb.ev.size")}</th><th>{ui("SHA-256")}</th><th>{t("wb.ev.added")}</th><th /></tr></thead>
             <tbody>
               {data.files.map((x) => (
                 <tr key={x.id} className={x.removed_at ? "removed" : ""}>
                   <td>{x.name}{x.description && <small className="muted"> · {x.description}</small>}</td>
                   <td>{t(("wb.cat." + x.category) as "wb.cat.log")}</td>
-                  <td>{(x.size / 1024).toFixed(1)} KiB</td>
+                  <td>{(x.size / 1024).toFixed(1)} {ui("KiB")}</td>
                   <td className="mono" title={x.sha256}>{x.sha256.slice(0, 16)}…</td>
                   <td>{x.added_by} · {short(x.added_at)}</td>
                   <td>
@@ -412,7 +413,7 @@ export function ComplianceWorkspace({ admin }: { admin: boolean }) {
   const get = (f: "csv" | "md") => void download(`compliance/export?format=${f}`, `CyberShield-compliance.${f}`).catch((e) => setM({ err: message(e) }));
   return (
     <div data-no-translate>
-      <Panel title={t("cw.title")} tip={t("cw.tip")} actions={admin ? <><button className="ghost" onClick={() => get("csv")}>CSV</button><button className="ghost" onClick={() => get("md")}>Markdown</button></> : undefined}>
+      <Panel title={t("cw.title")} tip={t("cw.tip")} actions={admin ? <><button className="ghost" onClick={() => get("csv")}>{ui("CSV")}</button><button className="ghost" onClick={() => get("md")}>{ui("Markdown")}</button></> : undefined}>
         <p className="muted">{data.disclaimer}</p>
         {data.controls.map((c) => <ControlRow key={c.id} c={c} admin={admin} reload={reload} />)}
         <Note m={m} />

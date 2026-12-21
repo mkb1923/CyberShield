@@ -1,3 +1,4 @@
+import { ui } from "./i18n";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { call, useResource } from "./api";
 import { locale, t } from "./t";
@@ -37,7 +38,7 @@ export function ReauthDialog() {
             await call("reauth", "POST", { password: data.password, ...(data.code ? { code: data.code } : {}) });
             finish(true);
           } catch (err) {
-            setError(err instanceof Error ? err.message : "Hata");
+            setError(err instanceof Error ? err.message : ui("Hata"));
           } finally {
             setBusy(false);
           }
@@ -79,7 +80,7 @@ export function MfaStep<U>({ challenge, done, back }: { challenge: string; done:
         try {
           done(await call<U>("login/mfa", "POST", { challenge, code: fd(e).code.trim() }));
         } catch (err) {
-          setError(err instanceof Error ? err.message : "Hata");
+          setError(err instanceof Error ? err.message : ui("Hata"));
         } finally {
           setBusy(false);
         }
@@ -126,7 +127,7 @@ function MfaPanel() {
       await fn();
       reload();
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Hata");
+      setMsg(e instanceof Error ? e.message : ui("Hata"));
     }
   }
   if (error) return <Failure error={error} retry={reload} />;
@@ -162,7 +163,7 @@ function MfaPanel() {
           <p>{t("sec.mfa.secret")}</p>
           <code className="mono secret">{setup.secret.replace(/(.{4})/g, "$1 ").trim()}</code>
           <p>
-            {t("sec.mfa.uri")}: <a href={setup.uri}>otpauth://…</a>
+            {t("sec.mfa.uri")}: <a href={setup.uri}>{ui("otpauth://…")}</a>
           </p>
           <label>
             {t("sec.mfa.confirm")}
@@ -208,7 +209,7 @@ function SessionsPanel() {
       await fn();
       reload();
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Hata");
+      setMsg(e instanceof Error ? e.message : ui("Hata"));
     }
   }
   return (
@@ -232,7 +233,7 @@ function SessionsPanel() {
               <th>{t("sec.seen")}</th>
               <th>{t("sec.address")}</th>
               <th>{t("sec.device")}</th>
-              <th>MFA</th>
+              <th>{ui("MFA")}</th>
               <th />
             </tr>
           </thead>
@@ -277,7 +278,7 @@ function PolicyPanel() {
             setMsg(t("sec.saved"));
             reload();
           } catch (err) {
-            setMsg(err instanceof Error ? err.message : "Hata");
+            setMsg(err instanceof Error ? err.message : ui("Hata"));
           }
         }}
       >
@@ -301,7 +302,7 @@ function PolicyPanel() {
             const r = await call<{ revoked: number }>("orgs/sessions/revoke", "POST");
             setMsg(`${t("sec.saved")} (${r.revoked})`);
           } catch (err) {
-            setMsg(err instanceof Error ? err.message : "Hata");
+            setMsg(err instanceof Error ? err.message : ui("Hata"));
           }
         }}
       >
@@ -342,7 +343,7 @@ function Batches({ items, retry }: { items: Batch[]; retry?: (id: string) => voi
     <table>
       <thead>
         <tr>
-          <th>ID</th>
+          <th>{ui("ID")}</th>
           <th>{t("q.kind")}</th>
           <th>{t("q.lines")}</th>
           <th>{t("q.attempts")}</th>
@@ -408,7 +409,7 @@ export function QueueMonitor() {
           <ul>
             {data.workers.map((w) => (
               <li key={w.id}>
-                <span className="mono">{w.id}</span> · {w.ok ? t("q.healthy") : t("q.stale")} · {Math.round(w.age_seconds)} s
+                <span className="mono">{w.id}</span> · {w.ok ? t("q.healthy") : t("q.stale")} · {Math.round(w.age_seconds)} {ui("s")}
               </li>
             ))}
           </ul>
@@ -427,7 +428,7 @@ export function QueueMonitor() {
               await call(`batches/${id}/retry`, "POST");
               reload();
             } catch (e) {
-              setMsg(e instanceof Error ? e.message : "Hata");
+              setMsg(e instanceof Error ? e.message : ui("Hata"));
             }
           }}
         />

@@ -1,3 +1,4 @@
+import { ui } from "./i18n";
 import { useState } from "react";
 import { ACTION_STATE, SEVERITIES, call, dt, qs, useResource } from "./api";
 import { Field, Pager, Panel, View, useConfirm } from "./ui";
@@ -12,18 +13,18 @@ function Policies({ admin }: { admin: boolean }) {
   const { data, error, reload } = useResource<Policy[]>("response/policies", [], false);
   const [msg, setMsg] = useState("");
   return (
-    <Panel title="Yanıt politikaları" tip="Yeni veya güncellenen alarm, önem ve güven koşullarını karşılarsa politika bir eylem talep eder. Yıkıcı eylemler hiçbir zaman otomatik uygulanmaz.">
+    <Panel title={ui("Yanıt politikaları")} tip={ui("Yeni veya güncellenen alarm, önem ve güven koşullarını karşılarsa politika bir eylem talep eder. Yıkıcı eylemler hiçbir zaman otomatik uygulanmaz.")}>
       <View data={data} error={error} retry={reload}>
         {(d) => (
           <table className="table">
             <thead>
               <tr>
-                <th>Politika</th>
-                <th>Eylem</th>
-                <th>En az önem</th>
-                <th>En az güven</th>
-                <th>Kurallar</th>
-                <th>Etkin</th>
+                <th>{ui("Politika")}</th>
+                <th>{ui("Eylem")}</th>
+                <th>{ui("En az önem")}</th>
+                <th>{ui("En az güven")}</th>
+                <th>{ui("Kurallar")}</th>
+                <th>{ui("Etkin")}</th>
                 {admin && <th></th>}
               </tr>
             </thead>
@@ -32,25 +33,25 @@ function Policies({ admin }: { admin: boolean }) {
                 <tr key={p.id}>
                   <td>{p.name}</td>
                   <td>
-                    {p.title} {p.disruptive && <span className="tag a-pending_approval" title="Admin onayı gerekir">Onaylı</span>}
+                    {p.title} {p.disruptive && <span className="tag a-pending_approval" title={ui("Admin onayı gerekir")}>{ui("Onaylı")}</span>}
                   </td>
                   {admin ? (
                     <>
                       <td>
-                        <select form={"p" + p.id} name="min_severity" defaultValue={p.min_severity} aria-label="En az önem">
+                        <select form={"p" + p.id} name="min_severity" defaultValue={p.min_severity} aria-label={ui("En az önem")}>
                           {SEVERITIES.map((s) => (
-                            <option key={s}>{s}</option>
+                            <option key={s} value={s}>{ui(s)}</option>
                           ))}
                         </select>
                       </td>
                       <td>
-                        <input form={"p" + p.id} name="min_confidence" type="number" min={0} max={100} defaultValue={p.min_confidence} aria-label="En az güven" />
+                        <input form={"p" + p.id} name="min_confidence" type="number" min={0} max={100} defaultValue={p.min_confidence} aria-label={ui("En az güven")} />
                       </td>
                       <td>
-                        <input form={"p" + p.id} name="rules" defaultValue={p.rules.join(", ")} placeholder="tümü" aria-label="Kurallar" />
+                        <input form={"p" + p.id} name="rules" defaultValue={p.rules.join(", ")} placeholder={ui("tümü")} aria-label={ui("Kurallar")} />
                       </td>
                       <td>
-                        <input form={"p" + p.id} name="enabled" type="checkbox" defaultChecked={p.enabled} aria-label="Etkin" />
+                        <input form={"p" + p.id} name="enabled" type="checkbox" defaultChecked={p.enabled} aria-label={ui("Etkin")} />
                       </td>
                       <td>
                         <form
@@ -71,7 +72,7 @@ function Policies({ admin }: { admin: boolean }) {
                               .catch((er) => setMsg(er.message));
                           }}
                         >
-                          <button className="ghost small">Kaydet</button>
+                          <button className="ghost small">{ui("Kaydet")}</button>
                         </form>
                       </td>
                     </>
@@ -80,7 +81,7 @@ function Policies({ admin }: { admin: boolean }) {
                       <td>{p.min_severity}</td>
                       <td>{p.min_confidence}</td>
                       <td>{p.rules.join(", ") || "tümü"}</td>
-                      <td>{p.enabled ? "Evet" : "Hayır"}</td>
+                      <td>{p.enabled ? "Evet" : ui("Hayır")}</td>
                     </>
                   )}
                 </tr>
@@ -99,27 +100,27 @@ function Mode({ reloadAll }: { reloadAll: () => void }) {
   const confirm = useConfirm();
   const [nets, setNets] = useState<string>();
   return (
-    <Panel title="Yanıt modu ve kilitlenme koruması" tip="Korunan ağlar, tespit izin listesi ve son 7 günde CyberShield'a giriş yapılan IP'ler hiçbir zaman kısıtlanamaz.">
+    <Panel title={ui("Yanıt modu ve kilitlenme koruması")} tip={ui("Korunan ağlar, tespit izin listesi ve son 7 günde CyberShield'a giriş yapılan IP'ler hiçbir zaman kısıtlanamaz.")}>
       {confirm.node}
       <View data={data} error={error} retry={reload}>
         {(s) => (
           <div className="grid g2">
             <div>
               <p>
-                Mod: <b className={s.dry_run ? "ok" : "warn"}>{s.dry_run ? "Dry-run (simülasyon)" : "Etkin"}</b>
+                {ui("Mod:")} <b className={s.dry_run ? "ok" : "warn"}>{s.dry_run ? ui("Dry-run (simülasyon)") : ui("Etkin")}</b>
               </p>
-              <p className="muted">{s.dry_run ? "Politikalar yalnız ne yapılacağını kaydeder; hiçbir değişiklik uygulanmaz." : "Yıkıcı olmayan eylemler uygulanır; IP kısıtlaması ve hesap koruması Admin onayı bekler."}</p>
+              <p className="muted">{s.dry_run ? ui("Politikalar yalnız ne yapılacağını kaydeder; hiçbir değişiklik uygulanmaz.") : ui("Yıkıcı olmayan eylemler uygulanır; IP kısıtlaması ve hesap koruması Admin onayı bekler.")}</p>
               <button
                 className={s.dry_run ? "danger" : "primary"}
                 onClick={() =>
                   confirm.ask({
-                    title: s.dry_run ? "Yanıt eylemleri etkinleştirilsin mi?" : "Dry-run moduna dönülsün mü?",
+                    title: s.dry_run ? ui("Yanıt eylemleri etkinleştirilsin mi?") : ui("Dry-run moduna dönülsün mü?"),
                     body: s.dry_run ? (
-                      <p>İzleme listesi ve yönetici bildirimleri otomatik uygulanacak. Yıkıcı eylemler yine onay bekler. CyberShield dış sistemleri değiştirmez.</p>
+                      <p>{ui("İzleme listesi ve yönetici bildirimleri otomatik uygulanacak. Yıkıcı eylemler yine onay bekler. CyberShield dış sistemleri değiştirmez.")}</p>
                     ) : (
-                      <p>Bundan sonra tüm eylemler yalnız simüle edilir. Bekleyen onaylar onaylansa da uygulanmaz.</p>
+                      <p>{ui("Bundan sonra tüm eylemler yalnız simüle edilir. Bekleyen onaylar onaylansa da uygulanmaz.")}</p>
                     ),
-                    confirm: s.dry_run ? "Etkinleştir" : "Dry-run'a geç",
+                    confirm: s.dry_run ? ui("Etkinleştir") : ui("Dry-run'a geç"),
                     danger: s.dry_run,
                     run: async () => {
                       await call("response/settings", "PUT", { dry_run: !s.dry_run, protected_networks: s.protected_networks });
@@ -129,7 +130,7 @@ function Mode({ reloadAll }: { reloadAll: () => void }) {
                   })
                 }
               >
-                {s.dry_run ? "Eylemleri etkinleştir" : "Dry-run'a geç"}
+                {s.dry_run ? ui("Eylemleri etkinleştir") : ui("Dry-run'a geç")}
               </button>
             </div>
             <form
@@ -145,10 +146,10 @@ function Mode({ reloadAll }: { reloadAll: () => void }) {
                   .catch((er) => setNets(er.message));
               }}
             >
-              <Field label="Korunan ağlar (CIDR)" tip="Yönetim ağları, VPN çıkışları ve iş ortağı adresleri.">
+              <Field label={ui("Korunan ağlar (CIDR)")} tip={ui("Yönetim ağları, VPN çıkışları ve iş ortağı adresleri.")}>
                 <textarea name="nets" defaultValue={s.protected_networks.join("\n")} rows={4} />
               </Field>
-              <button className="ghost">Kaydet</button>
+              <button className="ghost">{ui("Kaydet")}</button>
               {nets && <p role="status" className="note">{nets}</p>}
             </form>
           </div>
@@ -166,7 +167,7 @@ export default function ResponseCenter({ role }: { role: string }) {
   const { data, error, reload } = useResource<Page>(path, [path]);
   const confirm = useConfirm();
   function decide(a: Action, verb: "approve" | "reject" | "rollback") {
-    const text = { approve: "Onayla", reject: "Reddet", rollback: "Geri al" }[verb];
+    const text = { approve: ui("Onayla"), reject: ui("Reddet"), rollback: ui("Geri al") }[verb];
     let reason = "";
     confirm.ask({
       title: `${a.title} · ${text}?`,
@@ -175,11 +176,11 @@ export default function ResponseCenter({ role }: { role: string }) {
       body: (
         <div className="form">
           <p>
-            Hedef: <b className="mono">{a.target || "—"}</b> · Talep: {a.requested_by} · {a.reason}
+            {ui("Hedef:")} <b className="mono">{a.target || "—"}</b> {ui("· Talep:")} {a.requested_by} · {a.reason}
           </p>
-          {verb === "approve" && a.action === "restrict_ip" && <p className="muted">Onay, IP'yi 24 saatlik dışa aktarılabilir blok listesine ekler. Korunan ağlar ve son 7 günde konsola giriş yapan adresler reddedilir.</p>}
+          {verb === "approve" && a.action === "restrict_ip" && <p className="muted">{ui("Onay, IP'yi 24 saatlik dışa aktarılabilir blok listesine ekler. Korunan ağlar ve son 7 günde konsola giriş yapan adresler reddedilir.")}</p>}
           {verb === "reject" && (
-            <Field label="Gerekçe">
+            <Field label={ui("Gerekçe")}>
               <input maxLength={500} onChange={(e) => (reason = e.target.value)} />
             </Field>
           )}
@@ -196,23 +197,23 @@ export default function ResponseCenter({ role }: { role: string }) {
       {confirm.node}
       <div className="pagehead">
         <div>
-          <small>CYBERSHIELD / RESPONSE</small>
-          <h1>Otomatik yanıt</h1>
+          <small>{ui("CYBERSHIELD / RESPONSE")}</small>
+          <h1>{ui("Otomatik yanıt")}</h1>
         </div>
         {data && (
           <div className="tools">
-            <span className={"live " + (data.dry_run ? "connecting" : "live")}>{data.dry_run ? "Dry-run açık" : "Eylemler etkin"}</span>
-            <span className="tag a-pending_approval">{data.pending} onay bekliyor</span>
+            <span className={"live " + (data.dry_run ? "connecting" : "live")}>{data.dry_run ? ui("Dry-run açık") : ui("Eylemler etkin")}</span>
+            <span className="tag a-pending_approval">{data.pending} {ui("onay bekliyor")}</span>
           </div>
         )}
       </div>
       {admin && <Mode reloadAll={reload} />}
       {role !== "Viewer" && <RequestAction done={reload} />}
       <Panel
-        title="Yanıt geçmişi"
+        title={ui("Yanıt geçmişi")}
         actions={
-          <select aria-label="Durum" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
-            <option value="">Tüm durumlar</option>
+          <select aria-label={ui("Durum")} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+            <option value="">{ui("Tüm durumlar")}</option>
             {Object.entries(ACTION_STATE).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
@@ -228,12 +229,12 @@ export default function ResponseCenter({ role }: { role: string }) {
                 <thead>
                   <tr>
                     <th>#</th>
-                    <th>Eylem</th>
-                    <th>Hedef</th>
-                    <th>Durum</th>
-                    <th>Vaka</th>
-                    <th>Talep</th>
-                    <th>Karar</th>
+                    <th>{ui("Eylem")}</th>
+                    <th>{ui("Hedef")}</th>
+                    <th>{ui("Durum")}</th>
+                    <th>{ui("Vaka")}</th>
+                    <th>{ui("Talep")}</th>
+                    <th>{ui("Karar")}</th>
                     {admin && <th></th>}
                   </tr>
                 </thead>
@@ -263,16 +264,16 @@ export default function ResponseCenter({ role }: { role: string }) {
                           {a.status === "pending_approval" && (
                             <>
                               <button className="ghost small" onClick={() => decide(a, "approve")}>
-                                Onayla
+                                {ui("Onayla")}
                               </button>
                               <button className="ghost small" onClick={() => decide(a, "reject")}>
-                                Reddet
+                                {ui("Reddet")}
                               </button>
                             </>
                           )}
                           {a.status === "executed" && (a.action === "flag_ip" || a.action === "restrict_ip") && (
                             <button className="ghost small" onClick={() => decide(a, "rollback")}>
-                              Geri al
+                              {ui("Geri al")}
                             </button>
                           )}
                         </td>
@@ -289,7 +290,7 @@ export default function ResponseCenter({ role }: { role: string }) {
       <Policies admin={admin} />
       {admin && (
         <p className="muted">
-          Onaylı IP kısıtlamaları <a href="/api/response/blocklist">/api/response/blocklist</a> adresinden düz metin olarak alınabilir; güvenlik duvarına aktarmak operatörün kontrolündedir.
+          {ui("Onaylı IP kısıtlamaları")} <a href="/api/response/blocklist">{ui("/api/response/blocklist")}</a> {ui("adresinden düz metin olarak alınabilir; güvenlik duvarına aktarmak operatörün kontrolündedir.")}
         </p>
       )}
     </div>

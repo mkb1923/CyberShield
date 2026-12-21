@@ -1,3 +1,4 @@
+import { ui, locale as languageTag } from "./i18n";
 import { t } from "./t";
 import { useState } from "react";
 import { ago, short, useResource } from "./api";
@@ -48,22 +49,22 @@ const SEV_SERIES: [string, string, string][] = [
 
 function label(t: string, bucket: string) {
   const d = new Date(t);
-  return bucket === "day" ? d.toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit" }) : d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  return bucket === "day" ? d.toLocaleDateString(languageTag(), { day: "2-digit", month: "2-digit" }) : d.toLocaleTimeString(languageTag(), { hour: "2-digit", minute: "2-digit" });
 }
 
 export function HealthStrip({ health }: { health: Health }) {
   const items: [string, boolean, string][] = [
-    ["Veritabanı", health.database.ok, health.database.ok ? health.database.ms + " ms" : "erişilemiyor"],
-    ["Redis", health.cache.ok, health.cache.ok ? health.cache.ms + " ms" : "erişilemiyor"],
-    ...Object.entries(health.services).map(([k, s]) => [k === "worker" ? "Log işleyici" : k === "insights" ? "Anomali analizi" : k, s.ok, s.age_seconds === null ? "sinyal yok" : "sinyal " + Math.round(s.age_seconds) + " sn önce"] as [string, boolean, string]),
-    ["Kuyruk", health.queue.failed === 0 && (health.queue.oldest_queued_seconds || 0) < 60, health.queue.queued + " bekleyen · " + health.queue.failed + " başarısız"],
+    ["Veritabanı", health.database.ok, health.database.ok ? health.database.ms + " ms" : ui("erişilemiyor")],
+    ["Redis", health.cache.ok, health.cache.ok ? health.cache.ms + " ms" : ui("erişilemiyor")],
+    ...Object.entries(health.services).map(([k, s]) => [k === "worker" ? ui("Log işleyici") : k === "insights" ? ui("Anomali analizi") : k, s.ok, s.age_seconds === null ? ui("Veri yok") : Math.round(s.age_seconds) + ui(" sn önce")] as [string, boolean, string]),
+    ["Kuyruk", health.queue.failed === 0 && (health.queue.oldest_queued_seconds || 0) < 60, health.queue.queued + " " + ui("Bekliyor") + " · " + health.queue.failed + ui(" başarısız")],
   ];
   return (
     <ul className="health">
       {items.map(([name, ok, text]) => (
         <li key={name} className={ok ? "ok" : "bad"}>
           <i aria-hidden />
-          <b>{name}</b>
+          <b>{ui(name)}</b>
           <span>{text}</span>
         </li>
       ))}
@@ -78,22 +79,22 @@ export default function Soc({ live }: { live: string }) {
     <div className="page">
       <div className="pagehead">
         <div>
-          <small>CYBERSHIELD / SOC</small>
-          <h1>Güvenlik operasyonları</h1>
+          <small>{ui("CYBERSHIELD / SOC")}</small>
+          <h1>{ui("Güvenlik operasyonları")}</h1>
         </div>
         <div className="tools">
           <span className={"live " + live} role="status">
-            {live === "live" ? "Canlı" : live === "offline" ? "Bağlantı yok · yeniden deneniyor" : "Bağlanıyor"}
+            {live === "live" ? ui("Canlı") : live === "offline" ? ui("Bağlantı yok · yeniden deneniyor") : ui("Bağlanıyor")}
           </span>
-          <div className="segmented" role="group" aria-label="Zaman aralığı">
+          <div className="segmented" role="group" aria-label={ui("Zaman aralığı")}>
             {RANGES.map(([k, l]) => (
               <button key={k} aria-pressed={range === k} onClick={() => setRange(k)}>
-                {l}
+                {ui(l)}
               </button>
             ))}
           </div>
           <button className="ghost" onClick={reload}>
-            Yenile
+            {ui("Yenile")}
           </button>
         </div>
       </div>
@@ -105,61 +106,61 @@ export default function Soc({ live }: { live: string }) {
           return (
             <>
               <div className="stats">
-                <Stat label="Kritik açık vaka" value={c.critical_open} tone={c.critical_open ? "crit" : ""} hint={c.unassigned + " atanmamış aktif vaka"} tip="Durumu çözülmemiş ve önem derecesi Kritik olan ana vakalar." />
-                <Stat label="Aktif vaka" value={c.active_incidents} hint={"Açık · inceleniyor · kontrol altında"} />
-                <Stat label="Alarm" value={c.alerts} hint={"Seçili aralıkta tespit edilen"} />
-                <Stat label="Olay" value={c.events.toLocaleString("tr-TR")} hint={c.unique_sources + " farklı kaynak IP"} />
-                <Stat label="Başarısız giriş" value={c.failed_logins.toLocaleString("tr-TR")} hint={c.successful_logins + " başarılı giriş"} />
-                <Stat label="Onay bekleyen yanıt" value={c.pending_approvals} tone={c.pending_approvals ? "high" : ""} hint={<a href="#response">Yanıt merkezine git</a>} />
+                <Stat label={ui("Kritik açık vaka")} value={c.critical_open} tone={c.critical_open ? "crit" : ""} hint={c.unassigned + ui(" atanmamış aktif vaka")} tip={ui("Durumu çözülmemiş ve önem derecesi Kritik olan ana vakalar.")} />
+                <Stat label={ui("Aktif vaka")} value={c.active_incidents} hint={"Açık · inceleniyor · kontrol altında"} />
+                <Stat label={ui("Alarm")} value={c.alerts} hint={"Seçili aralıkta tespit edilen"} />
+                <Stat label={ui("Olay")} value={c.events.toLocaleString(languageTag())} hint={c.unique_sources + ui(" farklı kaynak IP")} />
+                <Stat label={ui("Başarısız giriş")} value={c.failed_logins.toLocaleString(languageTag())} hint={c.successful_logins + ui(" başarılı giriş")} />
+                <Stat label={ui("Onay bekleyen yanıt")} value={c.pending_approvals} tone={c.pending_approvals ? "high" : ""} hint={<a href="#response">{ui("Yanıt merkezine git")}</a>} />
               </div>
               <div className="grid g3">
-                <Panel className="span2" title="Alarm eğilimi ve risk" tip="Alarmlar tespit zamanına göre gruplanır. Çizgi, her dilimdeki en yüksek bağlamsal risk puanıdır.">
+                <Panel className="span2" title={ui("Alarm eğilimi ve risk")} tip={ui("Alarmlar tespit zamanına göre gruplanır. Çizgi, her dilimdeki en yüksek bağlamsal risk puanıdır.")}>
                   {d.trend.some((x) => x.n) ? (
                     <>
-                      <Bars data={d.trend as unknown as Record<string, number>[]} series={SEV_SERIES} labels={labels} title="Önem derecesine göre alarm sayısı" />
+                      <Bars data={d.trend as unknown as Record<string, number>[]} series={SEV_SERIES} labels={labels} title={ui("Önem derecesine göre alarm sayısı")} />
                       <div className="riskline">
-                        <span>En yüksek risk</span>
-                        <Line values={d.trend.map((x) => x.risk_max)} title="Dilim başına en yüksek risk" cls="risk" />
+                        <span>{ui("En yüksek risk")}</span>
+                        <Line values={d.trend.map((x) => x.risk_max)} title={ui("Dilim başına en yüksek risk")} cls="risk" />
                       </div>
                     </>
                   ) : (
-                    <Empty>Bu aralıkta alarm yok.</Empty>
+                    <Empty>{ui("Bu aralıkta alarm yok.")}</Empty>
                   )}
                 </Panel>
-                <Panel title="Önem dağılımı" tip="Seçili aralıktaki alarmlar.">
-                  <Donut label="Önem dağılımı" parts={SEV_SERIES.map(([k, cls, l]) => ({ label: l, value: d.severity[k] || 0, cls }))} />
+                <Panel title={ui("Önem dağılımı")} tip={ui("Seçili aralıktaki alarmlar.")}>
+                  <Donut label={ui("Önem dağılımı")} parts={SEV_SERIES.map(([k, cls, l]) => ({ label: l, value: d.severity[k] || 0, cls }))} />
                 </Panel>
               </div>
               <div className="grid g3">
-                <Panel title="Kimlik doğrulama etkinliği" tip="login, 4624 ve 4625 olayları. Linux tekrar sayıları ayrı olay olarak değil, tek kayıt olarak gösterilir.">
+                <Panel title={ui("Kimlik doğrulama etkinliği")} tip={ui("login, 4624 ve 4625 olayları. Linux tekrar sayıları ayrı olay olarak değil, tek kayıt olarak gösterilir.")}>
                   {d.trend.some((x) => x.failures || x.successes) ? (
-                    <Bars data={d.trend as unknown as Record<string, number>[]} series={[["failures", "crit", "Başarısız"], ["successes", "low", "Başarılı"]]} labels={labels} height={90} title="Giriş denemeleri" />
+                    <Bars data={d.trend as unknown as Record<string, number>[]} series={[["failures", "crit", "Başarısız"], ["successes", "low", "Başarılı"]]} labels={labels} height={90} title={ui("Giriş denemeleri")} />
                   ) : (
-                    <Empty>Bu aralıkta giriş olayı yok.</Empty>
+                    <Empty>{ui("Bu aralıkta giriş olayı yok.")}</Empty>
                   )}
                 </Panel>
-                <Panel title="En çok hedeflenen hesaplar" tip="Başarısız sonuçlu olaylarda en sık görülen hesaplar.">
+                <Panel title={ui("En çok hedeflenen hesaplar")} tip={ui("Başarısız sonuçlu olaylarda en sık görülen hesaplar.")}>
                   <HBars items={d.targets.accounts} />
                 </Panel>
-                <Panel title="En çok alarm üreten kaynaklar">
-                  <HBars items={d.targets.sources.map((x) => ({ name: x.name, count: x.count, extra: <small className="muted">risk {x.risk}</small> }))} />
+                <Panel title={ui("En çok alarm üreten kaynaklar")}>
+                  <HBars items={d.targets.sources.map((x) => ({ name: x.name, count: x.count, extra: <small className="muted">{ui("risk")} {x.risk}</small> }))} />
                 </Panel>
               </div>
               <div className="grid g3">
-                <Panel className="span2" title="Son alarmlar" actions={<a href="#threats">Tümü</a>}>
+                <Panel className="span2" title={ui("Son alarmlar")} actions={<a href="#threats">{ui("Tümü")}</a>}>
                   {!d.recent.length ? (
-                    <Empty>Henüz alarm yok.</Empty>
+                    <Empty>{ui("Henüz alarm yok.")}</Empty>
                   ) : (
                     <table className="table">
                       <thead>
                         <tr>
-                          <th>Önem</th>
-                          <th>Kural</th>
-                          <th>Kaynak</th>
-                          <th>Güven</th>
-                          <th>Risk</th>
-                          <th>Vaka</th>
-                          <th>Son olay</th>
+                          <th>{ui("Önem")}</th>
+                          <th>{ui("Kural")}</th>
+                          <th>{ui("Kaynak")}</th>
+                          <th>{ui("Güven")}</th>
+                          <th>{ui("Risk")}</th>
+                          <th>{ui("Vaka")}</th>
+                          <th>{ui("Son olay")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -182,9 +183,9 @@ export default function Soc({ live }: { live: string }) {
                     </table>
                   )}
                 </Panel>
-                <Panel title="Top Offenses" tip="Seçili aralıkta kurala göre alarm sayısı.">
+                <Panel title={ui("Top Offenses")} tip={ui("Seçili aralıkta kurala göre alarm sayısı.")}>
                   {!offenses.length ? (
-                    <Empty>Alarm yok</Empty>
+                    <Empty>{ui("Alarm yok")}</Empty>
                   ) : (
                     <ul className="offenses">
                       {offenses.map((x) => (
@@ -194,14 +195,14 @@ export default function Soc({ live }: { live: string }) {
                       ))}
                     </ul>
                   )}
-                  <h3>Recent Incidents</h3>
+                  <h3>{ui("Recent Incidents")}</h3>
                   {!d.recent.length ? (
-                    <Empty>Vaka yok</Empty>
+                    <Empty>{ui("Vaka yok")}</Empty>
                   ) : (
                     <ul className="links">
                       {[...new Set(d.recent.map((a) => a.parent || a.id))].slice(0, 5).map((id) => (
                         <li key={id}>
-                          <a href={"#incidents/" + id}>Vaka #{id}</a>
+                          <a href={"#incidents/" + id}>{ui("Vaka #")}{id}</a>
                         </li>
                       ))}
                     </ul>
@@ -209,18 +210,18 @@ export default function Soc({ live }: { live: string }) {
                 </Panel>
               </div>
               <div className="grid g3">
-                <Panel title="Tespit performansı" tip="Kural başına alarm, ortalama güven, bastırılan tekrarlar ve analist değerlendirmeleri (gerçek/yanlış pozitif).">
+                <Panel title={ui("Tespit performansı")} tip={ui("Kural başına alarm, ortalama güven, bastırılan tekrarlar ve analist değerlendirmeleri (gerçek/yanlış pozitif).")}>
                   {!d.detection.length ? (
-                    <Empty>Bu aralıkta tespit yok.</Empty>
+                    <Empty>{ui("Bu aralıkta tespit yok.")}</Empty>
                   ) : (
                     <table className="table compact">
                       <thead>
                         <tr>
-                          <th>Kural</th>
-                          <th>Alarm</th>
-                          <th>Güven</th>
-                          <th title="Bastırılan tekrar">Tekrar</th>
-                          <th title="Gerçek / yanlış pozitif">GP/YP</th>
+                          <th>{ui("Kural")}</th>
+                          <th>{ui("Alarm")}</th>
+                          <th>{ui("Güven")}</th>
+                          <th title={ui("Bastırılan tekrar")}>{ui("Tekrar")}</th>
+                          <th title={ui("Gerçek / yanlış pozitif")}>{ui("GP/YP")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -239,12 +240,12 @@ export default function Soc({ live }: { live: string }) {
                     </table>
                   )}
                 </Panel>
-                <Panel title="Vaka çözümü" tip="Seçili aralıkta açılan ve çözülen/kapatılan ana vakalar. Ortalama çözüm süresi tespit anından kapanışa kadardır.">
+                <Panel title={ui("Vaka çözümü")} tip={ui("Seçili aralıkta açılan ve çözülen/kapatılan ana vakalar. Ortalama çözüm süresi tespit anından kapanışa kadardır.")}>
                   <div className="stats inner">
-                    <Stat label="Açılan" value={d.resolution.opened} />
-                    <Stat label="Çözülen" value={d.resolution.resolved} />
-                    <Stat label="Ort. çözüm" value={d.resolution.mttr_hours === null ? "—" : d.resolution.mttr_hours + " sa"} />
-                    <Stat label="Yanlış pozitif" value={d.resolution.false_positive} />
+                    <Stat label={ui("Açılan")} value={d.resolution.opened} />
+                    <Stat label={ui("Çözülen")} value={d.resolution.resolved} />
+                    <Stat label={ui("Ort. çözüm")} value={d.resolution.mttr_hours === null ? "—" : d.resolution.mttr_hours + ui(" sa")} />
+                    <Stat label={ui("Yanlış pozitif")} value={d.resolution.false_positive} />
                   </div>
                   <ul className="kv">
                     {Object.entries(d.incident_status).map(([k, v]) => (
@@ -255,16 +256,16 @@ export default function Soc({ live }: { live: string }) {
                     ))}
                   </ul>
                 </Panel>
-                <Panel title="Sistem durumu" actions={<a href="#system">Ayrıntı</a>}>
+                <Panel title={ui("Sistem durumu")} actions={<a href="#system">{ui("Ayrıntı")}</a>}>
                   <HealthStrip health={d.health} />
                   <p className="muted">
-                    İşlem gecikmesi ort. {d.pipeline.latency_avg_s ?? "—"} sn · p95 {d.pipeline.latency_p95_s ?? "—"} sn · {d.pipeline.batches} parti · son saatte {d.pipeline.events_last_hour} olay
+                    {ui("İşlem gecikmesi ort.")} {d.pipeline.latency_avg_s ?? "—"} {ui("sn · p95")} {d.pipeline.latency_p95_s ?? "—"} {ui("sn ·")} {d.pipeline.batches} {ui("parti · son saatte")} {d.pipeline.events_last_hour} {ui("olay")}
                   </p>
                 </Panel>
               </div>
-              <Panel title="Canlı olay akışı" tip="En son ayrıştırılan 25 olay. Yeni loglar geldiğinde otomatik yenilenir." actions={<a href="#logs">Loglar</a>}>
+              <Panel title={ui("Canlı olay akışı")} tip={ui("En son ayrıştırılan 25 olay. Yeni loglar geldiğinde otomatik yenilenir.")} actions={<a href="#logs">{ui("Loglar")}</a>}>
                 {!d.feed.length ? (
-                  <Empty>Henüz olay yok. Loglar ekranından veya kaynak anahtarıyla log gönderin.</Empty>
+                  <Empty>{ui("Henüz olay yok. Loglar ekranından veya kaynak anahtarıyla log gönderin.")}</Empty>
                 ) : (
                   <div className="feed">
                     {d.feed.map((x) => (
@@ -282,7 +283,7 @@ export default function Soc({ live }: { live: string }) {
               </Panel>
               <SlaWorkload />
               <p className="muted foot">
-                Veriler {short(d.generated_at)} itibarıyla kayıtlı uygulama verisinden hesaplandı.{" "}
+                {ui("Veriler")} {short(d.generated_at)} {ui("itibarıyla kayıtlı uygulama verisinden hesaplandı.")}{" "}
                 {d.aggregation && (
                   <span data-no-translate>
                     {d.aggregation.source === "rollup" ? t("agg.rollup", { n: d.aggregation.counted }) : t("agg.raw")}

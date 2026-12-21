@@ -1,3 +1,4 @@
+import { ui } from "./i18n";
 import { IncidentWorkbench } from "./Workbench";
 import { FormEvent, useEffect, useState } from "react";
 import { IncidentWorkspace } from "./V9";
@@ -41,26 +42,26 @@ type Detail = {
 };
 
 const KIND: Record<string, string> = {
-  detection: "Tespit",
-  status: "Durum",
-  reopened: "Yeniden açma",
+  detection: ui("Tespit"),
+  status: ui("Durum"),
+  reopened: ui("Yeniden açma"),
   owner: "Atama",
-  note: "Not",
-  severity: "Önem",
-  resolution: "Çözüm",
-  verdict: "Değerlendirme",
-  evidence: "Kanıt",
+  note: ui("Not"),
+  severity: ui("Önem"),
+  resolution: ui("Çözüm"),
+  verdict: ui("Değerlendirme"),
+  evidence: ui("Kanıt"),
   correlation: "Korelasyon",
-  response: "Yanıt",
-  created: "Oluşturma",
-  update: "Güncelleme",
+  response: ui("Yanıt"),
+  created: ui("Oluşturma"),
+  update: ui("Güncelleme"),
 };
 const NEXT_LABEL: Record<string, string> = {
-  investigating: "İncelemeye al",
-  contained: "Kontrol altına alındı",
-  resolved: "Çözüldü olarak işaretle",
-  closed: "Kapat",
-  open: "Açık durumuna döndür",
+  investigating: ui("İncelemeye al"),
+  contained: ui("Kontrol altına alındı"),
+  resolved: ui("Çözüldü olarak işaretle"),
+  closed: ui("Kapat"),
+  open: ui("Açık durumuna döndür"),
 };
 
 function Investigation({ id, owners, canEdit, role, onChange }: { id: number; owners: string[]; canEdit: boolean; role: string; onChange: () => void }) {
@@ -87,16 +88,16 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
       body: (
         <div className="form">
           <p>
-            Durum <b>{STATE_LABEL[data!.incident.status]}</b> → <b>{STATE_LABEL[next]}</b>. Bağlı {data!.alerts.length} alarmın durumu da güncellenir.
+            {ui("Durum")} <b>{STATE_LABEL[data!.incident.status]}</b> → <b>{STATE_LABEL[next]}</b>{ui(". Bağlı")} {data!.alerts.length} {ui("alarmın durumu da güncellenir.")}
           </p>
           {terminal && (
             <>
-              <Field label="Çözüm özeti (zorunlu)">
+              <Field label={ui("Çözüm özeti (zorunlu)")}>
                 <textarea defaultValue={resolution} maxLength={4000} onChange={(e) => (resolution = e.target.value)} />
               </Field>
-              <Field label="Değerlendirme" tip="Tespit performansı istatistiklerinde kullanılır.">
+              <Field label={ui("Değerlendirme")} tip={ui("Tespit performansı istatistiklerinde kullanılır.")}>
                 <select defaultValue={verdict} onChange={(e) => (verdict = e.target.value)}>
-                  <option value="">Seçilmedi</option>
+                  <option value="">{ui("Seçilmedi")}</option>
                   {Object.entries(VERDICT_LABEL).map(([k, v]) => (
                     <option key={k} value={k}>
                       {v}
@@ -106,7 +107,7 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
               </Field>
             </>
           )}
-          <Field label={reopen ? "Yeniden açma gerekçesi (zorunlu)" : "Not (isteğe bağlı)"}>
+          <Field label={reopen ? ui("Yeniden açma gerekçesi (zorunlu)") : ui("Not (isteğe bağlı)")}>
             <input maxLength={2000} onChange={(e) => (note = e.target.value)} />
           </Field>
         </div>
@@ -115,7 +116,7 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
     });
   }
   return (
-    <aside className="drawer" aria-label={"Vaka " + id}>
+    <aside className="drawer" aria-label={ui("Vaka ") + id}>
       {confirm.node}
       <View data={data} error={error} retry={reload}>
         {(d) => {
@@ -125,23 +126,23 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
               <header className="drawerhead">
                 <div>
                   <small>
-                    VAKA #{inc.id} · {inc.kind === "manual" ? "Manuel · " + (inc.created_by || "") : "Otomatik"}
-                    {inc.reopened ? " · " + inc.reopened + " kez yeniden açıldı" : ""}
+                    {ui("VAKA #")}{inc.id} · {inc.kind === "manual" ? "Manuel · " + (inc.created_by || "") : ui("Otomatik")}
+                    {inc.reopened ? " · " + inc.reopened + ui(" kez yeniden açıldı") : ""}
                   </small>
                   <h2>{inc.title}</h2>
                   <div className="row">
                     <Sev value={inc.severity} />
                     <State value={inc.status} />
-                    <span className="muted">Sorumlu: {inc.owner || "Atanmamış"}</span>
+                    <span className="muted">{ui("Sorumlu:")} {inc.owner || "Atanmamış"}</span>
                     {inc.verdict && <span className="tag">{VERDICT_LABEL[inc.verdict]}</span>}
                   </div>
                 </div>
                 <div className="tools">
                   <button className="ghost" onClick={() => download(`incidents/${inc.id}/report?format=pdf`, `CyberShield-incident-${inc.id}.pdf`).catch((e) => setMsg(e.message))}>
-                    PDF rapor
+                    {ui("PDF rapor")}
                   </button>
                   <a className="ghost button" href="#incidents">
-                    Kapat ✕
+                    {ui("Kapat ✕")}
                   </a>
                 </div>
               </header>
@@ -152,17 +153,17 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
                       {NEXT_LABEL[s]}
                     </button>
                   ))}
-                  <select aria-label="Sorumlu" value={inc.owner || ""} onChange={(e) => void patch({ owner: e.target.value }).catch((er) => setMsg(er.message))}>
-                    <option value="">Atanmamış</option>
+                  <select aria-label={ui("Sorumlu")} value={inc.owner || ""} onChange={(e) => void patch({ owner: e.target.value }).catch((er) => setMsg(er.message))}>
+                    <option value="">{ui("Atanmamış")}</option>
                     {owners.map((o) => (
                       <option key={o}>{o}</option>
                     ))}
                   </select>
-                  <select aria-label="Önem derecesi" value={inc.severity_override || ""} onChange={(e) => void patch({ severity: e.target.value, note: "Önem derecesi elle değiştirildi" }).catch((er) => setMsg(er.message))} title="Boş bırakılırsa bağlı alarmların en yüksek önemi kullanılır">
-                    <option value="">Önem: otomatik ({inc.severity})</option>
+                  <select aria-label={ui("Önem derecesi")} value={inc.severity_override || ""} onChange={(e) => void patch({ severity: e.target.value, note: ui("Önem derecesi elle değiştirildi") }).catch((er) => setMsg(er.message))} title={ui("Boş bırakılırsa bağlı alarmların en yüksek önemi kullanılır")}>
+                    <option value="">{ui("Önem: otomatik (")}{inc.severity})</option>
                     {SEVERITIES.map((s) => (
                       <option key={s} value={s}>
-                        Önem: {s}
+                        {ui("Önem:")} {s}
                       </option>
                     ))}
                   </select>
@@ -179,20 +180,20 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
               </nav>
               {tab === "Özet" && (
                 <div className="stack">
-                  <Panel title={"Risk değerlendirmesi" + (d.risk.alert ? " · alarm #" + d.risk.alert : "")} tip="Vakadaki en yüksek riskli alarmın bağlamsal risk puanı ve her bileşenin açıklaması. Liste görünümündeki risk, güncellik düşüşü uygulanmamış kayıtlı en yüksek puandır.">
+                  <Panel title={ui("Risk değerlendirmesi") + (d.risk.alert ? " · alarm #" + d.risk.alert : "")} tip={ui("Vakadaki en yüksek riskli alarmın bağlamsal risk puanı ve her bileşenin açıklaması. Liste görünümündeki risk, güncellik düşüşü uygulanmamış kayıtlı en yüksek puandır.")}>
                     <RiskBreakdown risk={d.risk} />
                   </Panel>
-                  <Panel title="Neden tespit edildi">
+                  <Panel title={ui("Neden tespit edildi")}>
                     {d.alerts.map((a) => (
                       <p key={a.id}>
-                        <Sev value={a.severity} /> <b>{a.title}</b> · güven %{a.confidence ?? "—"} — {a.details?.explanation || "Açıklama yok."}
+                        <Sev value={a.severity} /> <b>{a.title}</b> {ui("· güven %")}{a.confidence ?? "—"} — {a.details?.explanation || "Açıklama yok."}
                       </p>
                     ))}
                   </Panel>
                   <div className="grid g2">
-                    <Panel title="MITRE ATT&CK" tip="Kurallara elle atanmış sezgisel eşleme; doğrulanmış istihbarat değildir.">
+                    <Panel title={ui("MITRE ATT&CK")} tip={ui("Kurallara elle atanmış sezgisel eşleme; doğrulanmış istihbarat değildir.")}>
                       {!d.mitre.length ? (
-                        <Empty>Eşleme yok.</Empty>
+                        <Empty>{ui("Eşleme yok.")}</Empty>
                       ) : (
                         <ul className="mitre">
                           {d.mitre.map((t) => (
@@ -203,7 +204,7 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
                         </ul>
                       )}
                     </Panel>
-                    <Panel title="Önerilen savunma adımları">
+                    <Panel title={ui("Önerilen savunma adımları")}>
                       <ol className="recs">
                         {d.recommendations.map((r) => (
                           <li key={r}>{r}</li>
@@ -211,32 +212,32 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
                       </ol>
                     </Panel>
                   </div>
-                  <Panel title="Varlıklar ve zaman">
+                  <Panel title={ui("Varlıklar ve zaman")}>
                     <ul className="kv">
                       {inc.groups.map(([k, v]) => (
                         <li key={k + v}>
-                          <span>{k === "src_ip" ? "Kaynak IP" : k === "account" ? "Hesap" : k}</span>
+                          <span>{k === "src_ip" ? ui("Kaynak IP") : k === "account" ? ui("Hesap") : k}</span>
                           <b className="mono">{v}</b>
-                          {k === "src_ip" && <a href={"#intel/ip/" + v}>İstihbarat</a>}
+                          {k === "src_ip" && <a href={"#intel/ip/" + v}>{ui("İstihbarat")}</a>}
                         </li>
                       ))}
                       <li>
-                        <span>İlk görülme</span>
+                        <span>{ui("İlk görülme")}</span>
                         <b>{dt(inc.first_seen)}</b>
                       </li>
                       <li>
-                        <span>Son görülme</span>
+                        <span>{ui("Son görülme")}</span>
                         <b>{dt(inc.last_seen)}</b>
                       </li>
                     </ul>
                     {inc.resolution && (
                       <p>
-                        <b>Çözüm özeti:</b> {inc.resolution}
+                        <b>{ui("Çözüm özeti:")}</b> {inc.resolution}
                       </p>
                     )}
                   </Panel>
                   {canEdit && (
-                    <Panel title="Not ekle">
+                    <Panel title={ui("Not ekle")}>
                       <form
                         className="inline"
                         onSubmit={(e) => {
@@ -246,8 +247,8 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
                           void patch({ note }).then(() => f.reset()).catch((er) => setMsg(er.message));
                         }}
                       >
-                        <input name="note" required maxLength={2000} placeholder="İnceleme notu" aria-label="İnceleme notu" />
-                        <button className="primary">Ekle</button>
+                        <input name="note" required maxLength={2000} placeholder={ui("İnceleme notu")} aria-label={ui("İnceleme notu")} />
+                        <button className="primary">{ui("Ekle")}</button>
                       </form>
                     </Panel>
                   )}
@@ -270,7 +271,7 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
               {tab === "Kanıt" && (
                 <div className="stack">
                   {canEdit && (
-                    <Panel title="Kanıt ekle" tip="Not veya olay kimliği ile kanıt ekleyin. Kanıtlar silinmez; kaldırılanlar geçmişte kalır.">
+                    <Panel title={ui("Kanıt ekle")} tip={ui("Not veya olay kimliği ile kanıt ekleyin. Kanıtlar silinmez; kaldırılanlar geçmişte kalır.")}>
                       <form
                         className="form grid g3"
                         onSubmit={(e: FormEvent<HTMLFormElement>) => {
@@ -280,48 +281,48 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
                           void call("incidents/" + id + "/evidence", "POST", { label: data.label, content: data.content, raw_id: data.raw_id ? Number(data.raw_id) : undefined })
                             .then(() => {
                               f.reset();
-                              setMsg("Kanıt eklendi");
+                              setMsg(ui("Kanıt eklendi"));
                               return reload();
                             })
                             .catch((er) => setMsg(er.message));
                         }}
                       >
-                        <Field label="Başlık">
+                        <Field label={ui("Başlık")}>
                           <input name="label" required maxLength={200} />
                         </Field>
-                        <Field label="Olay no (isteğe bağlı)">
+                        <Field label={ui("Olay no (isteğe bağlı)")}>
                           <input name="raw_id" type="number" min={1} />
                         </Field>
-                        <Field label="İçerik">
+                        <Field label={ui("İçerik")}>
                           <input name="content" maxLength={4000} />
                         </Field>
-                        <button className="primary">Kanıt ekle</button>
+                        <button className="primary">{ui("Kanıt ekle")}</button>
                       </form>
                     </Panel>
                   )}
-                  <Panel title="Analist kanıtları">
+                  <Panel title={ui("Analist kanıtları")}>
                     {!d.items.length ? (
-                      <Empty>Analist kanıtı yok.</Empty>
+                      <Empty>{ui("Analist kanıtı yok.")}</Empty>
                     ) : (
                       <ul className="evidence">
                         {d.items.map((x) => (
                           <li key={x.id} className={x.removed_at ? "removed" : ""}>
-                            <b>{x.label}</b> {x.raw_id && <span className="mono">olay #{x.raw_id}</span>} <span className="muted">{x.added_by} · {short(x.added_at)}</span>
+                            <b>{x.label}</b> {x.raw_id && <span className="mono">{ui("olay #")}{x.raw_id}</span>} <span className="muted">{x.added_by} · {short(x.added_at)}</span>
                             {x.content && <p>{x.content}</p>}
                             {x.removed_at ? (
-                              <small>Kaldırıldı: {x.removed_by}</small>
+                              <small>{ui("Kaldırıldı:")} {x.removed_by}</small>
                             ) : (
                               canEdit && (
                                 <button
                                   className="ghost small"
                                   onClick={() =>
-                                    confirm.ask({ title: "Kanıt kaldırılsın mı?", body: "Kayıt geçmişte kalır, listede kaldırıldı olarak görünür.", confirm: "Kaldır", danger: true, run: async () => {
+                                    confirm.ask({ title: ui("Kanıt kaldırılsın mı?"), body: ui("Kayıt geçmişte kalır, listede kaldırıldı olarak görünür."), confirm: ui("Kaldır"), danger: true, run: async () => {
                                       await call(`incidents/${id}/evidence/${x.id}`, "DELETE");
                                       await reload();
                                     } })
                                   }
                                 >
-                                  Kaldır
+                                  {ui("Kaldır")}
                                 </button>
                               )
                             )}
@@ -330,9 +331,9 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
                       </ul>
                     )}
                   </Panel>
-                  <Panel title={"Otomatik kanıt olayları · " + d.evidence.length} tip="Alarmları tetikleyen ham log satırları (en yeni 50).">
+                  <Panel title={ui("Otomatik kanıt olayları · ") + d.evidence.length} tip={ui("Alarmları tetikleyen ham log satırları (en yeni 50).")}>
                     {!d.events.length ? (
-                      <Empty>Bağlı olay yok.</Empty>
+                      <Empty>{ui("Bağlı olay yok.")}</Empty>
                     ) : (
                       <div className="events">
                         {d.events.map((x) => (
@@ -353,12 +354,12 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
                   <thead>
                     <tr>
                       <th>#</th>
-                      <th>Kural</th>
-                      <th>Önem</th>
-                      <th>Güven</th>
-                      <th>Risk</th>
-                      <th>Gözlem</th>
-                      <th>Tekrar</th>
+                      <th>{ui("Kural")}</th>
+                      <th>{ui("Önem")}</th>
+                      <th>{ui("Güven")}</th>
+                      <th>{ui("Risk")}</th>
+                      <th>{ui("Gözlem")}</th>
+                      <th>{ui("Tekrar")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -390,16 +391,16 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
                 <div className="stack">
                   {canEdit && <RequestAction incident={id} groups={inc.groups} done={reload} />}
                   {!d.responses.length ? (
-                    <Empty>Bu vaka için yanıt eylemi yok.</Empty>
+                    <Empty>{ui("Bu vaka için yanıt eylemi yok.")}</Empty>
                   ) : (
                     <table className="table">
                       <thead>
                         <tr>
                           <th>#</th>
-                          <th>Eylem</th>
-                          <th>Hedef</th>
-                          <th>Durum</th>
-                          <th>Talep</th>
+                          <th>{ui("Eylem")}</th>
+                          <th>{ui("Hedef")}</th>
+                          <th>{ui("Durum")}</th>
+                          <th>{ui("Talep")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -435,7 +436,7 @@ export function RequestAction({ incident, groups, done }: { incident?: number; g
   const account = groups?.find((g) => g[0] === "account")?.[1] || "";
   const [action, setAction] = useState("flag_ip");
   return (
-    <Panel title="Yanıt eylemi talep et" tip="Dry-run açıkken hiçbir eylem uygulanmaz. Yıkıcı eylemler (IP kısıtlaması, hesap koruması) Admin onayı bekler.">
+    <Panel title={ui("Yanıt eylemi talep et")} tip={ui("Dry-run açıkken hiçbir eylem uygulanmaz. Yıkıcı eylemler (IP kısıtlaması, hesap koruması) Admin onayı bekler.")}>
       <form
         className="form grid g4"
         onSubmit={(e) => {
@@ -449,22 +450,22 @@ export function RequestAction({ incident, groups, done }: { incident?: number; g
             .catch((er) => setMsg(er.message));
         }}
       >
-        <Field label="Eylem">
+        <Field label={ui("Eylem")}>
           <select name="action" value={action} onChange={(e) => setAction(e.target.value)}>
-            <option value="flag_ip">IP'yi izleme listesine al</option>
-            <option value="restrict_ip">Geçici IP kısıtlaması (onaylı)</option>
-            <option value="protect_account">Hesap koruma (onaylı)</option>
-            <option value="notify_admins">Yöneticileri bilgilendir</option>
-            <option value="generate_report">İnceleme raporu</option>
+            <option value="flag_ip">{ui("IP'yi izleme listesine al")}</option>
+            <option value="restrict_ip">{ui("Geçici IP kısıtlaması (onaylı)")}</option>
+            <option value="protect_account">{ui("Hesap koruma (onaylı)")}</option>
+            <option value="notify_admins">{ui("Yöneticileri bilgilendir")}</option>
+            <option value="generate_report">{ui("İnceleme raporu")}</option>
           </select>
         </Field>
-        <Field label="Hedef">
+        <Field label={ui("Hedef")}>
           <input key={action} name="target" defaultValue={action === "protect_account" ? account : action.endsWith("_ip") ? ip : ""} maxLength={255} />
         </Field>
-        <Field label="Gerekçe">
+        <Field label={ui("Gerekçe")}>
           <input name="reason" required minLength={3} maxLength={500} />
         </Field>
-        <button className="primary">Talep et</button>
+        <button className="primary">{ui("Talep et")}</button>
       </form>
       {msg && <p role="status" className="note">{msg}</p>}
     </Panel>
@@ -474,7 +475,7 @@ export function RequestAction({ incident, groups, done }: { incident?: number; g
 function NewIncident({ done }: { done: (id: number) => void }) {
   const [error, setError] = useState("");
   return (
-    <Panel title="Manuel vaka oluştur" tip="Tespit dışı bildirimler için. Mevcut alarm numaralarını virgülle girerek bu vakaya bağlayabilirsiniz.">
+    <Panel title={ui("Manuel vaka oluştur")} tip={ui("Tespit dışı bildirimler için. Mevcut alarm numaralarını virgülle girerek bu vakaya bağlayabilirsiniz.")}>
       <form
         className="form grid g4"
         onSubmit={(e) => {
@@ -487,32 +488,32 @@ function NewIncident({ done }: { done: (id: number) => void }) {
             .catch((er) => setError(er.message));
         }}
       >
-        <Field label="Başlık">
+        <Field label={ui("Başlık")}>
           <input name="title" required minLength={3} maxLength={200} />
         </Field>
-        <Field label="Önem">
+        <Field label={ui("Önem")}>
           <select name="severity" defaultValue="Orta">
             {SEVERITIES.map((s) => (
-              <option key={s}>{s}</option>
+              <option key={s} value={s}>{ui(s)}</option>
             ))}
           </select>
         </Field>
-        <Field label="IP">
+        <Field label={ui("IP")}>
           <input name="ip" maxLength={64} />
         </Field>
-        <Field label="Hesap">
+        <Field label={ui("Hesap")}>
           <input name="account" maxLength={255} />
         </Field>
-        <Field label="Sunucu">
+        <Field label={ui("Sunucu")}>
           <input name="host" maxLength={255} />
         </Field>
-        <Field label="Bağlanacak alarmlar">
+        <Field label={ui("Bağlanacak alarmlar")}>
           <input name="alerts" placeholder="12, 15" />
         </Field>
-        <Field label="Açıklama">
+        <Field label={ui("Açıklama")}>
           <input name="description" maxLength={4000} />
         </Field>
-        <button className="primary">Oluştur</button>
+        <button className="primary">{ui("Oluştur")}</button>
       </form>
       {error && <p role="alert" className="error">{error}</p>}
     </Panel>
@@ -535,19 +536,19 @@ export default function Incidents({ role, route }: { role: string; route: string
     <div className={"page" + (chosen ? " with-drawer" : "")}>
       <div className="pagehead">
         <div>
-          <small>CYBERSHIELD / INCIDENTS</small>
-          <h1>Vaka yönetimi</h1>
+          <small>{ui("CYBERSHIELD / INCIDENTS")}</small>
+          <h1>{ui("Vaka yönetimi")}</h1>
         </div>
         <div className="tools">
           <button className="ghost" onClick={() => download("incidents/export?" + qs({ format: "csv", status: filters.status, severity: filters.severity, q: filters.q }), "CyberShield-incidents.csv").catch(() => undefined)}>
-            CSV
+            {ui("CSV")}
           </button>
           <button className="ghost" onClick={() => download("incidents/export?" + qs({ format: "json", status: filters.status, severity: filters.severity, q: filters.q }), "CyberShield-incidents.json").catch(() => undefined)}>
-            JSON
+            {ui("JSON")}
           </button>
           {canEdit && (
             <button className="primary" onClick={() => setCreating(!creating)}>
-              {creating ? "Vazgeç" : "Yeni vaka"}
+              {creating ? ui("Vazgeç") : ui("Yeni vaka")}
             </button>
           )}
         </div>
@@ -562,53 +563,53 @@ export default function Incidents({ role, route }: { role: string; route: string
         />
       )}
       <div className="filters">
-        <input type="search" placeholder="Başlık, IP, hesap, sorumlu veya vaka no" aria-label="Vaka ara" defaultValue={filters.q} onChange={(e) => set("q", e.target.value)} />
-        <select aria-label="Durum" value={filters.status || ""} onChange={(e) => set("status", e.target.value)}>
-          <option value="active">Aktif (çözülmemiş)</option>
-          <option value="">Tüm durumlar</option>
+        <input type="search" placeholder={ui("Başlık, IP, hesap, sorumlu veya vaka no")} aria-label={ui("Vaka ara")} defaultValue={filters.q} onChange={(e) => set("q", e.target.value)} />
+        <select aria-label={ui("Durum")} value={filters.status || ""} onChange={(e) => set("status", e.target.value)}>
+          <option value="active">{ui("Aktif (çözülmemiş)")}</option>
+          <option value="">{ui("Tüm durumlar")}</option>
           {Object.entries(STATE_LABEL).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
             </option>
           ))}
         </select>
-        <select aria-label="Önem" value={filters.severity || ""} onChange={(e) => set("severity", e.target.value)}>
-          <option value="">Tüm önem dereceleri</option>
+        <select aria-label={ui("Önem")} value={filters.severity || ""} onChange={(e) => set("severity", e.target.value)}>
+          <option value="">{ui("Tüm önem dereceleri")}</option>
           {SEVERITIES.map((s) => (
-            <option key={s}>{s}</option>
+            <option key={s} value={s}>{ui(s)}</option>
           ))}
         </select>
-        <select aria-label="Sorumlu" value={filters.owner || ""} onChange={(e) => set("owner", e.target.value)}>
-          <option value="">Tüm sorumlular</option>
-          <option value="-">Atanmamış</option>
+        <select aria-label={ui("Sorumlu")} value={filters.owner || ""} onChange={(e) => set("owner", e.target.value)}>
+          <option value="">{ui("Tüm sorumlular")}</option>
+          <option value="-">{ui("Atanmamış")}</option>
           {data?.owners.map((o) => (
             <option key={o}>{o}</option>
           ))}
         </select>
-        <select aria-label="Sıralama" value={filters.sort} onChange={(e) => set("sort", e.target.value)}>
-          <option value="updated">Son güncellenen</option>
-          <option value="risk">En yüksek risk</option>
-          <option value="last_seen">Son etkinlik</option>
-          <option value="id">Vaka no</option>
+        <select aria-label={ui("Sıralama")} value={filters.sort} onChange={(e) => set("sort", e.target.value)}>
+          <option value="updated">{ui("Son güncellenen")}</option>
+          <option value="risk">{ui("En yüksek risk")}</option>
+          <option value="last_seen">{ui("Son etkinlik")}</option>
+          <option value="id">{ui("Vaka no")}</option>
         </select>
       </div>
       <div className="split">
         <View data={data} error={error} retry={reload}>
           {(d) =>
             !d.items.length ? (
-              <Empty>Eşleşen vaka yok.</Empty>
+              <Empty>{ui("Eşleşen vaka yok.")}</Empty>
             ) : (
               <div className="tablewrap">
                 <table className="table cases">
                   <thead>
                     <tr>
-                      <th>Vaka</th>
-                      <th>Önem</th>
-                      <th>Risk</th>
-                      <th>Durum</th>
-                      <th className="wide-only">Alarm</th>
-                      <th className="wide-only">Sorumlu</th>
-                      <th>Son etkinlik</th>
+                      <th>{ui("Vaka")}</th>
+                      <th>{ui("Önem")}</th>
+                      <th>{ui("Risk")}</th>
+                      <th>{ui("Durum")}</th>
+                      <th className="wide-only">{ui("Alarm")}</th>
+                      <th className="wide-only">{ui("Sorumlu")}</th>
+                      <th>{ui("Son etkinlik")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -616,7 +617,7 @@ export default function Incidents({ role, route }: { role: string; route: string
                       <tr key={x.id} aria-selected={chosen === x.id} onClick={() => (location.hash = "incidents/" + x.id)}>
                         <td>
                           <a href={"#incidents/" + x.id}>#{x.id}</a> {x.title}
-                          {x.kind === "manual" && <span className="tag">Manuel</span>}
+                          {x.kind === "manual" && <span className="tag">{ui("Manuel")}</span>}
                         </td>
                         <td>
                           <Sev value={x.severity} />
@@ -626,7 +627,7 @@ export default function Incidents({ role, route }: { role: string; route: string
                           <State value={x.status} />
                         </td>
                         <td className="wide-only">{x.alert_count}</td>
-                        <td className="wide-only">{x.owner || <span className="muted">Atanmamış</span>}</td>
+                        <td className="wide-only">{x.owner || <span className="muted">{ui("Atanmamış")}</span>}</td>
                         <td title={dt(x.last_seen)}>{short(x.last_seen)}</td>
                       </tr>
                     ))}

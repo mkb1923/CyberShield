@@ -1,3 +1,4 @@
+import { ui } from "./i18n";
 import { useState } from "react";
 import { SEVERITIES, call, dt, qs, short, useResource } from "./api";
 import { Empty, Field, Pager, Panel, Sev, State, View, useConfirm } from "./ui";
@@ -21,7 +22,7 @@ function IpLookup({ initial }: { initial: string }) {
   const [ip, setIp] = useState(initial);
   const { data, error } = useResource<IpContext>(ip ? "intel/ip/" + encodeURIComponent(ip) : null, [ip], false);
   return (
-    <Panel title="IP bağlamı" tip="Doğrulanmış göstergeler, yerel itibar kaynağı ve CyberShield geçmişi. Dış servis sorgulanmaz.">
+    <Panel title={ui("IP bağlamı")} tip={ui("Doğrulanmış göstergeler, yerel itibar kaynağı ve CyberShield geçmişi. Dış servis sorgulanmaz.")}>
       <form
         className="inline"
         onSubmit={(e) => {
@@ -31,40 +32,40 @@ function IpLookup({ initial }: { initial: string }) {
           location.hash = "intel/ip/" + v;
         }}
       >
-        <input name="ip" defaultValue={initial} placeholder="192.0.2.10" aria-label="IP adresi" />
-        <button className="primary">Sorgula</button>
+        <input name="ip" defaultValue={initial} placeholder="192.0.2.10" aria-label={ui("IP adresi")} />
+        <button className="primary">{ui("Sorgula")}</button>
       </form>
       {ip && error && <p role="alert" className="error">{error}</p>}
       {ip && data && (
         <div className="grid g3">
           <div>
-            <h3>Değerlendirme</h3>
+            <h3>{ui("Değerlendirme")}</h3>
             <p>
               {data.verified ? (
-                <span className="tag v-verified">Doğrulanmış istihbarat eşleşmesi</span>
+                <span className="tag v-verified">{ui("Doğrulanmış istihbarat eşleşmesi")}</span>
               ) : data.indicators.length ? (
-                <span className="tag v-heuristic">Yalnız sezgisel işaret</span>
+                <span className="tag v-heuristic">{ui("Yalnız sezgisel işaret")}</span>
               ) : (
-                <span className="tag">Gösterge eşleşmesi yok</span>
+                <span className="tag">{ui("Gösterge eşleşmesi yok")}</span>
               )}
             </p>
             {data.indicators.map((i) => (
               <p key={i.id}>
-                {i.kind} {i.value} · {i.source} · güven {i.confidence} · {i.provenance === "verified" ? "doğrulanmış" : "sezgisel"}
+                {i.kind} {i.value} · {i.source} {ui("· güven")} {i.confidence} · {i.provenance === "verified" ? ui("doğrulanmış") : "sezgisel"}
               </p>
             ))}
-            <p className="muted">İtibar: {data.reputation ? `${data.reputation.location ?? "konum yok"} · risk ${data.reputation.risk ?? "—"}/10 (${data.reputation.source})` : "yerel itibar verisi yok"}</p>
+            <p className="muted">{ui("İtibar:")} {data.reputation ? `${data.reputation.location ?? "konum yok"} · risk ${data.reputation.risk ?? "—"}/10 (${data.reputation.source})` : "yerel itibar verisi yok"}</p>
           </div>
           <div>
-            <h3>Geçmiş</h3>
+            <h3>{ui("Geçmiş")}</h3>
             <p>
-              {data.history.events} olay · {dt(data.history.first)} – {dt(data.history.last)}
+              {data.history.events} {ui("olay ·")} {dt(data.history.first)} – {dt(data.history.last)}
             </p>
           </div>
           <div>
-            <h3>İlgili alarmlar</h3>
+            <h3>{ui("İlgili alarmlar")}</h3>
             {!data.history.alerts.length ? (
-              <Empty>Alarm yok.</Empty>
+              <Empty>{ui("Alarm yok.")}</Empty>
             ) : (
               <ul className="list">
                 {data.history.alerts.map((a) => (
@@ -89,7 +90,7 @@ function Indicators({ canEdit }: { canEdit: boolean }) {
   const [msg, setMsg] = useState("");
   const confirm = useConfirm();
   return (
-    <Panel title="Tehdit göstergeleri (IOC)" tip="Doğrulanmış göstergeler alarm üretir. Sezgisel göstergeler CyberShield yanıtlarından gelir ve yalnız risk puanına küçük bir katkı ekler.">
+    <Panel title={ui("Tehdit göstergeleri (IOC)")} tip={ui("Doğrulanmış göstergeler alarm üretir. Sezgisel göstergeler CyberShield yanıtlarından gelir ve yalnız risk puanına küçük bir katkı ekler.")}>
       {confirm.node}
       {canEdit && (
         <form
@@ -102,59 +103,59 @@ function Indicators({ canEdit }: { canEdit: boolean }) {
             void call("intel/iocs", "POST", { ...d, confidence: Number(d.confidence), days: d.days ? Number(d.days) : null })
               .then(() => {
                 f.reset();
-                setMsg("Gösterge kaydedildi");
+                setMsg(ui("Gösterge kaydedildi"));
                 return reload();
               })
               .catch((er) => setMsg(er.message));
           }}
         >
-          <Field label="Tür">
+          <Field label={ui("Tür")}>
             <select name="kind">
-              <option value="ip">IP</option>
-              <option value="network">Ağ (CIDR)</option>
-              <option value="domain">Alan adı</option>
-              <option value="url">URL parçası</option>
-              <option value="user_agent">User-Agent</option>
-              <option value="account">Hesap</option>
+              <option value="ip">{ui("IP")}</option>
+              <option value="network">{ui("Ağ (CIDR)")}</option>
+              <option value="domain">{ui("Alan adı")}</option>
+              <option value="url">{ui("URL parçası")}</option>
+              <option value="user_agent">{ui("User-Agent")}</option>
+              <option value="account">{ui("Hesap")}</option>
             </select>
           </Field>
-          <Field label="Değer">
+          <Field label={ui("Değer")}>
             <input name="value" required maxLength={512} />
           </Field>
-          <Field label="Kaynak">
+          <Field label={ui("Kaynak")}>
             <input name="source" defaultValue="analyst" maxLength={100} />
           </Field>
-          <Field label="Güven (0–100)">
+          <Field label={ui("Güven (0–100)")}>
             <input name="confidence" type="number" min={0} max={100} defaultValue={80} />
           </Field>
-          <Field label="Önem">
+          <Field label={ui("Önem")}>
             <select name="severity" defaultValue="Yüksek">
               {SEVERITIES.map((s) => (
-                <option key={s}>{s}</option>
+                <option key={s} value={s}>{ui(s)}</option>
               ))}
             </select>
           </Field>
-          <Field label="Geçerlilik (gün)">
+          <Field label={ui("Geçerlilik (gün)")}>
             <input name="days" type="number" min={1} max={3650} defaultValue={90} />
           </Field>
-          <Field label="Açıklama">
+          <Field label={ui("Açıklama")}>
             <input name="description" maxLength={500} />
           </Field>
-          <button className="primary">Ekle</button>
+          <button className="primary">{ui("Ekle")}</button>
         </form>
       )}
       {msg && <p role="status" className="note">{msg}</p>}
       <div className="filters">
-        <input type="search" placeholder="Değer ara" aria-label="Gösterge ara" onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))} />
-        <select aria-label="Köken" onChange={(e) => setFilters((f) => ({ ...f, provenance: e.target.value }))}>
-          <option value="">Tüm kökenler</option>
-          <option value="verified">Doğrulanmış</option>
-          <option value="heuristic">Sezgisel</option>
+        <input type="search" placeholder={ui("Değer ara")} aria-label={ui("Gösterge ara")} onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))} />
+        <select aria-label={ui("Köken")} onChange={(e) => setFilters((f) => ({ ...f, provenance: e.target.value }))}>
+          <option value="">{ui("Tüm kökenler")}</option>
+          <option value="verified">{ui("Doğrulanmış")}</option>
+          <option value="heuristic">{ui("Sezgisel")}</option>
         </select>
-        <select aria-label="Etkinlik" value={filters.active} onChange={(e) => setFilters((f) => ({ ...f, active: e.target.value }))}>
-          <option value="true">Etkin</option>
-          <option value="false">Pasif</option>
-          <option value="">Tümü</option>
+        <select aria-label={ui("Etkinlik")} value={filters.active} onChange={(e) => setFilters((f) => ({ ...f, active: e.target.value }))}>
+          <option value="true">{ui("Etkin")}</option>
+          <option value="false">{ui("Pasif")}</option>
+          <option value="">{ui("Tümü")}</option>
         </select>
       </div>
       <View data={data} error={error} retry={reload} empty={(d) => !d.items.length}>
@@ -163,13 +164,13 @@ function Indicators({ canEdit }: { canEdit: boolean }) {
             <table className="table">
               <thead>
                 <tr>
-                  <th>Gösterge</th>
-                  <th>Köken</th>
-                  <th>Kaynak</th>
-                  <th>Önem</th>
-                  <th>Güven</th>
-                  <th>Eşleşme</th>
-                  <th>Bitiş</th>
+                  <th>{ui("Gösterge")}</th>
+                  <th>{ui("Köken")}</th>
+                  <th>{ui("Kaynak")}</th>
+                  <th>{ui("Önem")}</th>
+                  <th>{ui("Güven")}</th>
+                  <th>{ui("Eşleşme")}</th>
+                  <th>{ui("Bitiş")}</th>
                   <th></th>
                 </tr>
               </thead>
@@ -181,7 +182,7 @@ function Indicators({ canEdit }: { canEdit: boolean }) {
                       {i.description && <small className="muted"> · {i.description}</small>}
                     </td>
                     <td>
-                      <span className={"tag v-" + i.provenance}>{i.provenance === "verified" ? "Doğrulanmış" : "Sezgisel"}</span>
+                      <span className={"tag v-" + i.provenance}>{i.provenance === "verified" ? ui("Doğrulanmış") : ui("Sezgisel")}</span>
                     </td>
                     <td>{i.source}</td>
                     <td>
@@ -191,11 +192,11 @@ function Indicators({ canEdit }: { canEdit: boolean }) {
                     <td>
                       {i.hits} {i.last_seen && <small className="muted">· {short(i.last_seen)}</small>}
                     </td>
-                    <td>{i.expires ? short(i.expires) : "Süresiz"}</td>
+                    <td>{i.expires ? short(i.expires) : ui("Süresiz")}</td>
                     <td>
                       {canEdit && i.active && (
-                        <button className="ghost small" onClick={() => confirm.ask({ title: "Gösterge pasifleştirilsin mi?", body: <p className="mono">{i.kind}: {i.value}</p>, confirm: "Pasifleştir", danger: true, run: async () => { await call(`intel/iocs/${i.id}/deactivate`, "POST"); await reload(); } })}>
-                          Pasifleştir
+                        <button className="ghost small" onClick={() => confirm.ask({ title: ui("Gösterge pasifleştirilsin mi?"), body: <p className="mono">{i.kind}: {i.value}</p>, confirm: ui("Pasifleştir"), danger: true, run: async () => { await call(`intel/iocs/${i.id}/deactivate`, "POST"); await reload(); } })}>
+                          {ui("Pasifleştir")}
                         </button>
                       )}
                     </td>
@@ -216,7 +217,7 @@ function Assets({ admin }: { admin: boolean }) {
   const [msg, setMsg] = useState("");
   const confirm = useConfirm();
   return (
-    <Panel title="Varlık önemi" tip="Kritik hesap, sunucu ve ağlar risk puanına +0/+5/+10/+15 ekler.">
+    <Panel title={ui("Varlık önemi")} tip={ui("Kritik hesap, sunucu ve ağlar risk puanına +0/+5/+10/+15 ekler.")}>
       {confirm.node}
       {admin && (
         <form
@@ -227,24 +228,24 @@ function Assets({ admin }: { admin: boolean }) {
             void call("assets", "POST", Object.fromEntries(new FormData(f)))
               .then(() => {
                 f.reset();
-                setMsg("Varlık kaydedildi");
+                setMsg(ui("Varlık kaydedildi"));
                 return reload();
               })
               .catch((er) => setMsg(er.message));
           }}
         >
-          <Field label="Tür">
+          <Field label={ui("Tür")}>
             <select name="kind">
-              <option value="account">Hesap</option>
-              <option value="host">Sunucu</option>
-              <option value="ip">IP</option>
-              <option value="network">Ağ</option>
+              <option value="account">{ui("Hesap")}</option>
+              <option value="host">{ui("Sunucu")}</option>
+              <option value="ip">{ui("IP")}</option>
+              <option value="network">{ui("Ağ")}</option>
             </select>
           </Field>
-          <Field label="Değer">
+          <Field label={ui("Değer")}>
             <input name="value" required maxLength={255} />
           </Field>
-          <Field label="Önem">
+          <Field label={ui("Önem")}>
             <select name="criticality" defaultValue="high">
               {Object.entries(CRIT).map(([k, v]) => (
                 <option key={k} value={k}>
@@ -253,10 +254,10 @@ function Assets({ admin }: { admin: boolean }) {
               ))}
             </select>
           </Field>
-          <Field label="Etiket">
+          <Field label={ui("Etiket")}>
             <input name="label" maxLength={100} />
           </Field>
-          <button className="primary">Ekle</button>
+          <button className="primary">{ui("Ekle")}</button>
         </form>
       )}
       {msg && <p role="status" className="note">{msg}</p>}
@@ -265,10 +266,10 @@ function Assets({ admin }: { admin: boolean }) {
           <table className="table compact">
             <thead>
               <tr>
-                <th>Tür</th>
-                <th>Değer</th>
-                <th>Önem</th>
-                <th>Etiket</th>
+                <th>{ui("Tür")}</th>
+                <th>{ui("Değer")}</th>
+                <th>{ui("Önem")}</th>
+                <th>{ui("Etiket")}</th>
                 <th></th>
               </tr>
             </thead>
@@ -283,8 +284,8 @@ function Assets({ admin }: { admin: boolean }) {
                   <td>{a.label}</td>
                   <td>
                     {admin && (
-                      <button className="ghost small" onClick={() => confirm.ask({ title: "Varlık silinsin mi?", body: <p className="mono">{a.value}</p>, confirm: "Sil", danger: true, run: async () => { await call("assets/" + a.id, "DELETE"); await reload(); } })}>
-                        Sil
+                      <button className="ghost small" onClick={() => confirm.ask({ title: ui("Varlık silinsin mi?"), body: <p className="mono">{a.value}</p>, confirm: ui("Sil"), danger: true, run: async () => { await call("assets/" + a.id, "DELETE"); await reload(); } })}>
+                        {ui("Sil")}
                       </button>
                     )}
                   </td>
@@ -307,22 +308,22 @@ export default function Intel({ role, route }: { role: string; route: string }) 
     <div className="page">
       <div className="pagehead">
         <div>
-          <small>CYBERSHIELD / INTELLIGENCE</small>
-          <h1>Tehdit istihbaratı</h1>
+          <small>{ui("CYBERSHIELD / INTELLIGENCE")}</small>
+          <h1>{ui("Tehdit istihbaratı")}</h1>
         </div>
       </div>
       <IpLookup key={ip} initial={ip} />
       <Indicators canEdit={role !== "Viewer"} />
       <div className="grid g2">
-        <Panel title="MITRE ATT&CK kapsamı" tip="Kurallara elle atanmış teknikler ve bu tekniklere bağlı alarm sayıları. Sezgisel sınıflandırmadır.">
+        <Panel title={ui("MITRE ATT&CK kapsamı")} tip={ui("Kurallara elle atanmış teknikler ve bu tekniklere bağlı alarm sayıları. Sezgisel sınıflandırmadır.")}>
           <View data={mitre.data} error={mitre.error} retry={mitre.reload}>
             {(d) => (
               <table className="table compact">
                 <thead>
                   <tr>
-                    <th>Teknik</th>
-                    <th>Taktik</th>
-                    <th>Alarm</th>
+                    <th>{ui("Teknik")}</th>
+                    <th>{ui("Taktik")}</th>
+                    <th>{ui("Alarm")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -340,7 +341,7 @@ export default function Intel({ role, route }: { role: string; route: string }) 
             )}
           </View>
         </Panel>
-        <Panel title="İstihbarat kaynakları" tip="Çekirdek uygulama ücretli API anahtarı gerektirmez. Dış servislere veri gönderilmez.">
+        <Panel title={ui("İstihbarat kaynakları")} tip={ui("Çekirdek uygulama ücretli API anahtarı gerektirmez. Dış servislere veri gönderilmez.")}>
           <View data={sources.data} error={sources.error} retry={sources.reload}>
             {(d) => (
               <>
@@ -349,15 +350,15 @@ export default function Intel({ role, route }: { role: string; route: string }) 
                     <li key={s.name} className={s.configured ? "ok" : "off"}>
                       <i aria-hidden />
                       <b>{s.name}</b>
-                      <span>{s.configured ? "Yapılandırıldı" : "Yapılandırılmadı"} · {s.provenance === "verified" ? "doğrulanmış" : "sezgisel"}</span>
+                      <span>{s.configured ? ui("Yapılandırıldı") : ui("Yapılandırılmadı")} · {s.provenance === "verified" ? ui("doğrulanmış") : "sezgisel"}</span>
                     </li>
                   ))}
                 </ul>
-                <p className="muted">Etkin göstergeler: {d.counts.map((c) => `${c.source} ${c.active}`).join(" · ") || "yok"}</p>
+                <p className="muted">{ui("Etkin göstergeler:")} {d.counts.map((c) => `${c.source} ${c.active}`).join(" · ") || "yok"}</p>
                 {role === "Admin" && (
                   <>
-                    <button className="ghost" onClick={() => void call<{ imported: number }>("intel/reload", "POST").then((r) => { setImported(r.imported + " gösterge içe aktarıldı"); void sources.reload(); }).catch((e) => setImported(e.message))}>
-                      INTEL_FILE dosyasını yeniden yükle
+                    <button className="ghost" onClick={() => void call<{ imported: number }>("intel/reload", "POST").then((r) => { setImported(r.imported + ui(" gösterge içe aktarıldı")); void sources.reload(); }).catch((e) => setImported(e.message))}>
+                      {ui("INTEL_FILE dosyasını yeniden yükle")}
                     </button>
                     {imported && <p role="status" className="note">{imported}</p>}
                   </>
@@ -372,4 +373,4 @@ export default function Intel({ role, route }: { role: string; route: string }) 
   );
 }
 
-const ASSET_KINDS: Record<string, string> = { account: "Hesap", host: "Sunucu", ip: "IP", network: "Ağ" };
+const ASSET_KINDS: Record<string, string> = { account: ui("Hesap"), host: ui("Sunucu"), ip: "IP", network: ui("Ağ") };

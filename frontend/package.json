@@ -2,6 +2,7 @@
   "name": "cybershield",
   "private": true,
   "scripts": {
+    "prebuild": "node check-locales.mjs",
     "lint": "tsc --noEmit",
     "build": "npm run lint && vite build"
   },

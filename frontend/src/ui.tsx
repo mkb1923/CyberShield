@@ -1,3 +1,4 @@
+import { ui } from "./i18n";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { Risk, STATE_LABEL } from "./api";
 
@@ -5,8 +6,8 @@ const LEVEL: Record<string, string> = { Kritik: "crit", Yüksek: "high", Orta: "
 
 export function Sev({ value, score }: { value: string; score?: number | null }) {
   return (
-    <span className={"sev " + (LEVEL[value] || "low")} title={"Önem derecesi: " + value}>
-      {value}
+    <span className={"sev " + (LEVEL[value] || "low")} title={ui("Önem derecesi: ") + value}>
+      {ui(value)}
       {score !== undefined && score !== null && <b>{score}</b>}
     </span>
   );
@@ -60,7 +61,7 @@ export function Failure({ error, retry }: { error: string; retry?: () => void })
       {error}
       {retry && (
         <button className="ghost" onClick={retry}>
-          Yeniden dene
+          {ui("Yeniden dene")}
         </button>
       )}
     </div>
@@ -73,8 +74,8 @@ export function View<T>({ data, error, retry, empty, children }: { data: T | und
   if (data === undefined) return <Loading />;
   return (
     <>
-      {error && <Failure error={"Son yenileme başarısız: " + error} retry={retry} />}
-      {empty && empty(data) ? <Empty>Kayıt yok.</Empty> : children(data)}
+      {error && <Failure error={ui("Son yenileme başarısız: ") + error} retry={retry} />}
+      {empty && empty(data) ? <Empty>{ui("Kayıt yok.")}</Empty> : children(data)}
     </>
   );
 }
@@ -95,18 +96,18 @@ export function Stat({ label, value, hint, tone, tip }: { label: string; value: 
 export function Pager({ page, size, total, go }: { page: number; size: number; total: number; go: (p: number) => void }) {
   const pages = Math.max(1, Math.ceil(total / size));
   return (
-    <nav className="pager" aria-label="Sayfalama">
+    <nav className="pager" aria-label={ui("Sayfalama")}>
       <span>
         {total === 0 ? 0 : (page - 1) * size + 1}–{Math.min(total, page * size)} / {total}
       </span>
       <button className="ghost" disabled={page <= 1} onClick={() => go(page - 1)}>
-        ‹ Önceki
+        {ui("‹ Önceki")}
       </button>
       <span>
-        Sayfa {page}/{pages}
+        {ui("Sayfa")} {page}/{pages}
       </span>
       <button className="ghost" disabled={page >= pages} onClick={() => go(page + 1)}>
-        Sonraki ›
+        {ui("Sonraki ›")}
       </button>
     </nav>
   );
@@ -135,7 +136,7 @@ export function useConfirm() {
       {error && <p role="alert" className="error">{error}</p>}
       <footer>
         <button className="ghost" onClick={close} disabled={busy}>
-          Vazgeç
+          {ui("Vazgeç")}
         </button>
         <button
           className={req.danger ? "danger" : "primary"}
@@ -147,13 +148,13 @@ export function useConfirm() {
               await req.run();
               close();
             } catch (e) {
-              setError(e instanceof Error ? e.message : "İşlem başarısız");
+              setError(e instanceof Error ? e.message : ui("İşlem başarısız"));
             } finally {
               setBusy(false);
             }
           }}
         >
-          {busy ? "İşleniyor…" : req.confirm}
+          {busy ? ui("İşleniyor…") : req.confirm}
         </button>
       </footer>
     </dialog>
@@ -175,13 +176,13 @@ export function RiskBar({ risk, compact }: { risk: Risk; compact?: boolean }) {
 }
 
 const FACTOR: Record<string, string> = {
-  detection: "Tespit puanı",
-  confidence: "Güven",
-  asset: "Varlık önemi",
-  history: "Geçmiş",
+  detection: ui("Tespit puanı"),
+  confidence: ui("Güven"),
+  asset: ui("Varlık önemi"),
+  history: ui("Geçmiş"),
   correlation: "Korelasyon",
-  watchlist: "İzleme listesi",
-  recency: "Güncellik",
+  watchlist: ui("İzleme listesi"),
+  recency: ui("Güncellik"),
 };
 
 export function RiskBreakdown({ risk }: { risk: Risk }) {
@@ -201,7 +202,7 @@ export function RiskBreakdown({ risk }: { risk: Risk }) {
           ))}
         </tbody>
       </table>
-      <small>Risk modeli v3 · 0–100 · Düşük 0–24 · Orta 25–49 · Yüksek 50–74 · Kritik 75–100</small>
+      <small>{ui("Risk modeli v3 · 0–100 · Düşük 0–24 · Orta 25–49 · Yüksek 50–74 · Kritik 75–100")}</small>
     </div>
   );
 }
@@ -220,7 +221,7 @@ export function Bars({ data, series, labels, height = 120, title }: { data: Reco
           let y = height;
           return (
             <g key={i}>
-              <title>{labels[i] + " · " + series.map(([k, , l]) => l + " " + (d[k] || 0)).join(" · ")}</title>
+              <title>{labels[i] + " · " + series.map(([k, , l]) => ui(l) + " " + (d[k] || 0)).join(" · ")}</title>
               {series.map(([k, cls]) => {
                 const h = ((d[k] || 0) / max) * (height - 4);
                 y -= h;
@@ -239,10 +240,10 @@ export function Bars({ data, series, labels, height = 120, title }: { data: Reco
         {series.map(([k, cls, l]) => (
           <span key={k}>
             <i className={cls} />
-            {l}
+            {ui(l)}
           </span>
         ))}
-        <span className="muted">En yüksek {max}</span>
+        <span className="muted">{ui("En yüksek")} {max}</span>
       </div>
     </figure>
   );
@@ -280,7 +281,7 @@ export function Donut({ parts, label }: { parts: { label: string; value: number;
         {parts.map((p) => (
           <li key={p.label}>
             <i className={p.cls} />
-            {p.label}
+            {ui(p.label)}
             <b>{p.value}</b>
           </li>
         ))}
@@ -291,7 +292,7 @@ export function Donut({ parts, label }: { parts: { label: string; value: number;
 
 export function HBars({ items, unit = "" }: { items: { name: string; count: number; extra?: ReactNode }[]; unit?: string }) {
   const max = Math.max(1, ...items.map((x) => x.count));
-  if (!items.length) return <Empty>Veri yok.</Empty>;
+  if (!items.length) return <Empty>{ui("Veri yok.")}</Empty>;
   return (
     <ul className="hbars">
       {items.map((x) => (

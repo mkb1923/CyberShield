@@ -1,3 +1,4 @@
+import { ui } from "./i18n";
 import { useEffect, useState } from "react";
 import { call, dt } from "./api";
 import { Panel, useConfirm } from "./ui";
@@ -31,7 +32,7 @@ export function Keys() {
     }
   }
   return (
-    <Panel title="Log kaynağı anahtarları" tip="Yalnızca seçilen kaynağa log yazabilir. Geçerlilik süresi 30 gündür. Değer yalnız bir kez gösterilir; veritabanında özeti tutulur.">
+    <Panel title={ui("Log kaynağı anahtarları")} tip={ui("Yalnızca seçilen kaynağa log yazabilir. Geçerlilik süresi 30 gündür. Değer yalnız bir kez gösterilir; veritabanında özeti tutulur.")}>
       {confirm.node}
       <form
         className="inline"
@@ -41,21 +42,21 @@ export function Keys() {
           void change("keys?kind=" + new FormData(e.currentTarget).get("kind"), "POST");
         }}
       >
-        <select name="kind" aria-label="Kaynak">
+        <select name="kind" aria-label={ui("Kaynak")}>
           {["json", "windows", "linux", "nginx"].map((k) => (
             <option key={k}>{k}</option>
           ))}
         </select>
         <button className="primary" disabled={busy}>
-          Anahtar oluştur
+          {ui("Anahtar oluştur")}
         </button>
       </form>
       {secret && (
         <div className="secret">
-          Şimdi kopyalayın. Bu değer tekrar gösterilmez.
+          {ui("Şimdi kopyalayın. Bu değer tekrar gösterilmez.")}
           <pre>{secret}</pre>
           <button className="ghost" onClick={() => show("")}>
-            Gizle
+            {ui("Gizle")}
           </button>
         </div>
       )}
@@ -63,15 +64,15 @@ export function Keys() {
       {!keys ? (
         !error && "Yükleniyor…"
       ) : !keys.length ? (
-        <p className="muted">Henüz anahtar yok.</p>
+        <p className="muted">{ui("Henüz anahtar yok.")}</p>
       ) : (
         <table className="table compact">
           <thead>
             <tr>
-              <th>Kaynak</th>
-              <th>Kimlik</th>
-              <th>Bitiş</th>
-              <th>Durum</th>
+              <th>{ui("Kaynak")}</th>
+              <th>{ui("Kimlik")}</th>
+              <th>{ui("Bitiş")}</th>
+              <th>{ui("Durum")}</th>
             </tr>
           </thead>
           <tbody>
@@ -89,9 +90,9 @@ export function Keys() {
                     <button
                       className="ghost small"
                       disabled={busy}
-                      onClick={() => confirm.ask({ title: "Anahtar iptal edilsin mi?", body: <p className="mono">{k.kind} · {k.id.slice(0, 12)}</p>, confirm: "İptal et", danger: true, run: () => change("keys/" + k.id, "DELETE") })}
+                      onClick={() => confirm.ask({ title: ui("Anahtar iptal edilsin mi?"), body: <p className="mono">{k.kind} · {k.id.slice(0, 12)}</p>, confirm: ui("İptal et"), danger: true, run: () => change("keys/" + k.id, "DELETE") })}
                     >
-                      İptal et
+                      {ui("İptal et")}
                     </button>
                   )}
                 </td>

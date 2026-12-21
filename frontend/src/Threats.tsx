@@ -1,3 +1,4 @@
+import { ui } from "./i18n";
 import { useEffect, useState } from "react";
 import { Alert, SEVERITIES, call, download, dt, qs, short, useResource } from "./api";
 import { Empty, Field, Panel, RiskBar, RiskBreakdown, Sev, State, Tip, View } from "./ui";
@@ -60,7 +61,7 @@ function Rules() {
   const { data, error, reload, setData } = useResource<Policy>("rules", [], false);
   const [msg, setMsg] = useState("");
   return (
-    <Panel title={"Tespit kuralları" + (data ? " · sürüm " + data.version : "")} tip="Her kayıt yeni bir sürüm oluşturur; sonraki işlenen log partisinden itibaren geçerlidir. Serbest ifade veya SQL kabul edilmez.">
+    <Panel title={ui("Tespit kuralları") + (data ? ui(" · sürüm ") + data.version : "")} tip={ui("Her kayıt yeni bir sürüm oluşturur; sonraki işlenen log partisinden itibaren geçerlidir. Serbest ifade veya SQL kabul edilmez.")}>
       <View data={data} error={error} retry={reload}>
         {(p) => (
           <form
@@ -76,7 +77,7 @@ function Rules() {
               setMsg("");
               try {
                 setData(await call<Policy>("rules", "PUT", config));
-                setMsg("Yeni sürüm kaydedildi.");
+                setMsg(ui("Yeni sürüm kaydedildi."));
               } catch (e) {
                 setMsg("Kaydedilemedi: " + (e instanceof Error ? e.message : ""));
               }
@@ -96,12 +97,12 @@ function Rules() {
               </fieldset>
             ))}
             <fieldset>
-              <legend>İzin listesi</legend>
-              <Field label="Tespit dışı ağlar (CIDR, virgülle)" tip="İzleme sistemleri, tarayıcılar gibi bilinen meşru kaynaklar. Tüm dedektörler bu kaynakları atlar ve bu adreslere IP kısıtlaması uygulanamaz.">
+              <legend>{ui("İzin listesi")}</legend>
+              <Field label={ui("Tespit dışı ağlar (CIDR, virgülle)")} tip={ui("İzleme sistemleri, tarayıcılar gibi bilinen meşru kaynaklar. Tüm dedektörler bu kaynakları atlar ve bu adreslere IP kısıtlaması uygulanamaz.")}>
                 <input name="allowlist" defaultValue={(p.config.allowlist as string[]).join(", ")} placeholder="10.0.0.0/8, 192.0.2.10" />
               </Field>
             </fieldset>
-            <button className="primary">Yeni sürümü kaydet</button>
+            <button className="primary">{ui("Yeni sürümü kaydet")}</button>
             {msg && <p role="status" className="note">{msg}</p>}
           </form>
         )}
@@ -117,22 +118,22 @@ type Analysis = { latest: Finding | null; findings: Finding[]; clusters: Cluster
 function Insights() {
   const { data, error, reload } = useResource<Analysis>("insights");
   return (
-    <Panel title="Anomali analizi ve IP geçmişi" tip="Isolation Forest modeli, en az 48 IP-saat örneğinden sonra saat, hacim ve konum sıklığından sapmayı ölçer.">
+    <Panel title={ui("Anomali analizi ve IP geçmişi")} tip={ui("Isolation Forest modeli, en az 48 IP-saat örneğinden sonra saat, hacim ve konum sıklığından sapmayı ölçer.")}>
       <View data={data} error={error} retry={reload}>
         {(d) => (
           <div className="grid g2">
             <div>
-              <h3>Son anomali kümeleri</h3>
+              <h3>{ui("Son anomali kümeleri")}</h3>
               <p className="muted">
-                {!d.latest ? "Henüz analiz edilmiş olay yok." : d.latest.training < 48 ? "Model bekliyor · " + d.latest.training + "/48 geçmiş IP-saat örneği" : "Eğitim örneği · " + d.latest.training}
+                {!d.latest ? ui("Henüz analiz edilmiş olay yok.") : d.latest.training < 48 ? ui("Model bekliyor · ") + d.latest.training + "/48 geçmiş IP-saat örneği" : ui("Eğitim örneği · ") + d.latest.training}
               </p>
               {!d.clusters.length ? (
-                <Empty>Bulgu yok.</Empty>
+                <Empty>{ui("Bulgu yok.")}</Empty>
               ) : (
                 <ul className="list">
                   {d.clusters.map((f, i) => (
                     <li key={i}>
-                      <span className="mono">{f.src_ip || "IP yok"}</span> · {f.events} olay · en yüksek sapma {Number(f.score).toFixed(2)} · son {short(f.occurred_at)}
+                      <span className="mono">{f.src_ip || "IP yok"}</span> · {f.events} {ui("olay · en yüksek sapma")} {Number(f.score).toFixed(2)} {ui("· son")} {short(f.occurred_at)}
                       <br />
                       <small className="muted">{f.reason}</small>
                     </li>
@@ -141,18 +142,18 @@ function Insights() {
               )}
             </div>
             <div>
-              <h3>En çok olay görülen 20 kaynak</h3>
+              <h3>{ui("En çok olay görülen 20 kaynak")}</h3>
               {!d.ips.length ? (
-                <Empty>IP kaydı yok.</Empty>
+                <Empty>{ui("IP kaydı yok.")}</Empty>
               ) : (
                 <table className="table compact">
                   <thead>
                     <tr>
-                      <th>IP</th>
-                      <th>Olay</th>
-                      <th>Konum</th>
-                      <th>İtibar</th>
-                      <th>Aralık</th>
+                      <th>{ui("IP")}</th>
+                      <th>{ui("Olay")}</th>
+                      <th>{ui("Konum")}</th>
+                      <th>{ui("İtibar")}</th>
+                      <th>{ui("Aralık")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -211,49 +212,49 @@ function AlertRow({ a }: { a: Alert }) {
           <td colSpan={7}>
             <div className="grid g3">
               <div>
-                <h3>Risk bileşenleri</h3>
+                <h3>{ui("Risk bileşenleri")}</h3>
                 <RiskBreakdown risk={a.risk_now} />
               </div>
               <div>
-                <h3>Kanıt ve kaynak</h3>
+                <h3>{ui("Kanıt ve kaynak")}</h3>
                 <ul className="kv">
                   <li>
-                    <span>Boyut</span>
-                    <b>{a.dimension === "src_ip" ? "Kaynak IP" : a.dimension === "account" ? "Hesap" : a.dimension}</b>
+                    <span>{ui("Boyut")}</span>
+                    <b>{a.dimension === "src_ip" ? ui("Kaynak IP") : a.dimension === "account" ? ui("Hesap") : a.dimension}</b>
                   </li>
                   <li>
-                    <span>Gözlem / eşik</span>
+                    <span>{ui("Gözlem / eşik")}</span>
                     <b>
                       {a.observed} / {a.threshold}
                     </b>
                   </li>
                   <li>
-                    <span>Bastırılan tekrar</span>
+                    <span>{ui("Bastırılan tekrar")}</span>
                     <b>{a.duplicates || 0}</b>
                   </li>
                   <li>
-                    <span>Tespit</span>
+                    <span>{ui("Tespit")}</span>
                     <b>{dt(a.detected_at)}</b>
                   </li>
                   <li>
-                    <span>Kural sürümü</span>
+                    <span>{ui("Kural sürümü")}</span>
                     <b>{a.version}</b>
                   </li>
                   <li>
-                    <span>İstihbarat</span>
-                    <b>{a.details?.intel === "verified" ? "Doğrulanmış gösterge" : "Sezgisel tespit"}</b>
+                    <span>{ui("İstihbarat")}</span>
+                    <b>{a.details?.intel === "verified" ? ui("Doğrulanmış gösterge") : ui("Sezgisel tespit")}</b>
                   </li>
                 </ul>
-                {a.details?.signatures && a.details.signatures.length > 0 && <p>İmzalar: {a.details.signatures.join(", ")}</p>}
+                {a.details?.signatures && a.details.signatures.length > 0 && <p>{ui("İmzalar:")} {a.details.signatures.join(", ")}</p>}
                 {a.details?.samples && a.details.samples.length > 0 && <pre>{a.details.samples.join("\n")}</pre>}
-                <p className="muted">Kanıt satırları: {a.evidence.slice(0, 40).join(", ")}{a.evidence.length > 40 ? " …" : ""}</p>
+                <p className="muted">{ui("Kanıt satırları:")} {a.evidence.slice(0, 40).join(", ")}{a.evidence.length > 40 ? " …" : ""}</p>
               </div>
               <div>
                 <h3>
-                  MITRE ATT&CK <Tip text="Sezgisel eşleme" />
+                  {ui("MITRE ATT&CK")} <Tip text="Sezgisel eşleme" />
                 </h3>
-                {!a.mitre.length ? <p className="muted">Eşleme yok.</p> : a.mitre.map((t) => <p key={t.id}><b className="mono">{t.id}</b> {t.name} <small>{t.tactic}</small></p>)}
-                <h3>Önerilen adımlar</h3>
+                {!a.mitre.length ? <p className="muted">{ui("Eşleme yok.")}</p> : a.mitre.map((t) => <p key={t.id}><b className="mono">{t.id}</b> {t.name} <small>{t.tactic}</small></p>)}
+                <h3>{ui("Önerilen adımlar")}</h3>
                 <ol className="recs">
                   {a.recommendations.map((r) => (
                     <li key={r}>{r}</li>
@@ -282,7 +283,7 @@ export default function Threats({ admin }: { admin: boolean }) {
       setItems((old) => (before ? [...(old || []), ...page] : page));
       setMore(page.length === 50);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Hata");
+      setError(e instanceof Error ? e.message : ui("Hata"));
     }
   }
   useEffect(() => {
@@ -297,25 +298,25 @@ export default function Threats({ admin }: { admin: boolean }) {
     <div className="page">
       <div className="pagehead">
         <div>
-          <small>CYBERSHIELD / THREATS</small>
-          <h1>Tehditler</h1>
+          <small>{ui("CYBERSHIELD / THREATS")}</small>
+          <h1>{ui("Tehditler")}</h1>
         </div>
         <div className="tools">
           <button className="ghost" onClick={() => download("alerts/export?format=csv" + (filters.rule ? "&rule=" + filters.rule : ""), "CyberShield-alerts.csv").catch((e) => setError(e.message))}>
-            CSV
+            {ui("CSV")}
           </button>
           <button className="ghost" onClick={() => download("alerts/export?format=json" + (filters.rule ? "&rule=" + filters.rule : ""), "CyberShield-alerts.json").catch((e) => setError(e.message))}>
-            JSON
+            {ui("JSON")}
           </button>
           <button className="ghost" onClick={() => load()}>
-            Alarmları yenile
+            {ui("Alarmları yenile")}
           </button>
         </div>
       </div>
       <div className="filters">
-        <input type="search" aria-label="Kaynak ara" placeholder="IP, hesap veya anahtar" onChange={(e) => set("q", e.target.value)} />
-        <select aria-label="Kural" value={filters.rule || ""} onChange={(e) => set("rule", e.target.value)}>
-          <option value="">Tüm kurallar</option>
+        <input type="search" aria-label={ui("Kaynak ara")} placeholder={ui("IP, hesap veya anahtar")} onChange={(e) => set("q", e.target.value)} />
+        <select aria-label={ui("Kural")} value={filters.rule || ""} onChange={(e) => set("rule", e.target.value)}>
+          <option value="">{ui("Tüm kurallar")}</option>
           {catalog &&
             Object.entries(catalog)
               .filter(([k]) => k !== "manual_report")
@@ -325,44 +326,44 @@ export default function Threats({ admin }: { admin: boolean }) {
                 </option>
               ))}
         </select>
-        <select aria-label="Önem" value={filters.severity || ""} onChange={(e) => set("severity", e.target.value)}>
-          <option value="">Tüm önem dereceleri</option>
+        <select aria-label={ui("Önem")} value={filters.severity || ""} onChange={(e) => set("severity", e.target.value)}>
+          <option value="">{ui("Tüm önem dereceleri")}</option>
           {SEVERITIES.map((s) => (
-            <option key={s}>{s}</option>
+            <option key={s} value={s}>{ui(s)}</option>
           ))}
         </select>
-        <select aria-label="Vaka durumu" value={filters.status || ""} onChange={(e) => set("status", e.target.value)}>
-          <option value="">Tüm durumlar</option>
-          <option value="open">Açık</option>
-          <option value="investigating">İnceleniyor</option>
-          <option value="contained">Kontrol altında</option>
-          <option value="resolved">Çözüldü</option>
-          <option value="closed">Kapalı</option>
+        <select aria-label={ui("Vaka durumu")} value={filters.status || ""} onChange={(e) => set("status", e.target.value)}>
+          <option value="">{ui("Tüm durumlar")}</option>
+          <option value="open">{ui("Açık")}</option>
+          <option value="investigating">{ui("İnceleniyor")}</option>
+          <option value="contained">{ui("Kontrol altında")}</option>
+          <option value="resolved">{ui("Çözüldü")}</option>
+          <option value="closed">{ui("Kapalı")}</option>
         </select>
-        <select aria-label="En az risk" value={filters.min_risk || ""} onChange={(e) => set("min_risk", e.target.value)}>
-          <option value="">Tüm riskler</option>
-          <option value="75">Risk ≥ 75</option>
-          <option value="50">Risk ≥ 50</option>
-          <option value="25">Risk ≥ 25</option>
+        <select aria-label={ui("En az risk")} value={filters.min_risk || ""} onChange={(e) => set("min_risk", e.target.value)}>
+          <option value="">{ui("Tüm riskler")}</option>
+          <option value="75">{ui("Risk ≥ 75")}</option>
+          <option value="50">{ui("Risk ≥ 50")}</option>
+          <option value="25">{ui("Risk ≥ 25")}</option>
         </select>
       </div>
       {error && <p role="alert" className="error">{error}</p>}
       {!items ? (
-        !error && <p className="placeholder">Yükleniyor…</p>
+        !error && <p className="placeholder">{ui("Yükleniyor…")}</p>
       ) : !items.length ? (
-        <Empty>Henüz alarm yok.</Empty>
+        <Empty>{ui("Henüz alarm yok.")}</Empty>
       ) : (
         <div className="tablewrap">
           <table className="table">
             <thead>
               <tr>
-                <th>Önem</th>
-                <th>Tespit ve açıklama</th>
-                <th>Kaynak</th>
-                <th>Güven</th>
-                <th>Risk</th>
-                <th>Vaka</th>
-                <th>Son olay</th>
+                <th>{ui("Önem")}</th>
+                <th>{ui("Tespit ve açıklama")}</th>
+                <th>{ui("Kaynak")}</th>
+                <th>{ui("Güven")}</th>
+                <th>{ui("Risk")}</th>
+                <th>{ui("Vaka")}</th>
+                <th>{ui("Son olay")}</th>
               </tr>
             </thead>
             <tbody>
@@ -373,7 +374,7 @@ export default function Threats({ admin }: { admin: boolean }) {
           </table>
           {more && (
             <button className="ghost" onClick={() => load(items.at(-1)?.id)}>
-              Daha fazla
+              {ui("Daha fazla")}
             </button>
           )}
         </div>

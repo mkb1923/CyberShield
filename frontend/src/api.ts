@@ -1,9 +1,10 @@
+import { ui, locale as languageTag } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
-    super(message);
+    super(ui(message));
     this.status = status;
   }
 }
@@ -30,7 +31,7 @@ export async function call<T>(path: string, method = "GET", body?: unknown, retr
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError("Sunucuya ulaşılamadı", 0);
+    throw new ApiError(ui("Sunucuya ulaşılamadı"), 0);
   }
   if (res.status === 401 && path !== "login" && path !== "login/mfa" && path !== "reauth")
     window.dispatchEvent(new Event("expired"));
@@ -41,7 +42,7 @@ export async function call<T>(path: string, method = "GET", body?: unknown, retr
   if (res.status === 403 && res.headers.get("x-cs-mfa-setup")) window.dispatchEvent(new Event("shield:mfa-setup"));
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    const detail = typeof data.detail === "string" ? data.detail : "İstek başarısız (" + res.status + ")";
+    const detail = typeof data.detail === "string" ? data.detail : ui("İstek başarısız (") + res.status + ")";
     throw new ApiError(detail, res.status);
   }
   const type = res.headers.get("content-type") || "";
@@ -58,12 +59,12 @@ export async function upload<T>(path: string, file: File): Promise<T> {
       body: file,
     });
   } catch {
-    throw new ApiError("Sunucuya ulaşılamadı", 0);
+    throw new ApiError(ui("Sunucuya ulaşılamadı"), 0);
   }
   if (res.status === 401) window.dispatchEvent(new Event("expired"));
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new ApiError(typeof data.detail === "string" ? data.detail : "Yükleme başarısız (" + res.status + ")", res.status);
+    throw new ApiError(typeof data.detail === "string" ? data.detail : ui("Yükleme başarısız (") + res.status + ")", res.status);
   }
   return res.json() as Promise<T>;
 }
@@ -104,7 +105,7 @@ export function useResource<T>(path: string | null, deps: unknown[] = [], live =
         setError("");
       }
     } catch (e) {
-      if (n === seq.current) setError(e instanceof Error ? e.message : "Hata");
+      if (n === seq.current) setError(e instanceof Error ? e.message : ui("Hata"));
     } finally {
       if (n === seq.current) setLoading(false);
     }
@@ -165,40 +166,41 @@ export function useLive() {
   return state;
 }
 
-export const dt = (s?: string | null) => (s ? new Date(s).toLocaleString("tr-TR") : "—");
+export const dt = (s?: string | null) => (s ? new Date(s).toLocaleString(languageTag()) : "—");
 export const short = (s?: string | null) =>
-  s ? new Date(s).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+  s ? new Date(s).toLocaleString(languageTag(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
 export function ago(s?: string | null) {
   if (!s) return "—";
   const sec = Math.round((Date.now() - +new Date(s)) / 1000);
-  if (sec < 60) return sec + " sn önce";
-  if (sec < 3600) return Math.round(sec / 60) + " dk önce";
-  if (sec < 86400) return Math.round(sec / 3600) + " sa önce";
-  return Math.round(sec / 86400) + " gün önce";
+  const fmt = new Intl.RelativeTimeFormat(languageTag(), {style:"short"});
+  if (sec < 60) return fmt.format(-sec, "second");
+  if (sec < 3600) return fmt.format(-Math.round(sec / 60), "minute");
+  if (sec < 86400) return fmt.format(-Math.round(sec / 3600), "hour");
+  return fmt.format(-Math.round(sec / 86400), "day");
 }
 
 export const SEVERITIES = ["Kritik", "Yüksek", "Orta", "Düşük"] as const;
 export const STATE_LABEL: Record<string, string> = {
-  open: "Açık",
-  investigating: "İnceleniyor",
-  contained: "Kontrol altında",
-  resolved: "Çözüldü",
-  closed: "Kapalı",
+  open: ui("Açık"),
+  investigating: ui("İnceleniyor"),
+  contained: ui("Kontrol altında"),
+  resolved: ui("Çözüldü"),
+  closed: ui("Kapalı"),
 };
 export const VERDICT_LABEL: Record<string, string> = {
-  true_positive: "Gerçek pozitif",
-  false_positive: "Yanlış pozitif",
-  benign: "Zararsız",
+  true_positive: ui("Gerçek pozitif"),
+  false_positive: ui("Yanlış pozitif"),
+  benign: ui("Zararsız"),
   undetermined: "Belirsiz",
 };
 export const ACTION_STATE: Record<string, string> = {
-  simulated: "Simüle (dry-run)",
-  pending_approval: "Onay bekliyor",
-  executed: "Uygulandı",
+  simulated: ui("Simüle (dry-run)"),
+  pending_approval: ui("Onay bekliyor"),
+  executed: ui("Uygulandı"),
   rejected: "Reddedildi",
-  rolled_back: "Geri alındı",
-  blocked: "Koruma engelledi",
-  failed: "Başarısız",
+  rolled_back: ui("Geri alındı"),
+  blocked: ui("Koruma engelledi"),
+  failed: ui("Başarısız"),
 };
 
 export type RiskComponent = { factor: string; value: number; text: string };

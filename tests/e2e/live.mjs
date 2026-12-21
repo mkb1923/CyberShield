@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 const origin = process.env.ORIGIN || "http://localhost:18080";
 const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH});
 try {
-  const page = await browser.newPage({viewport:{width:1440,height:900}});
+  const page = await browser.newPage({locale:"tr-TR",viewport:{width:1440,height:900}});
   page.setDefaultTimeout(15000);
   await page.goto(origin);
   await page.fill('[name=name]', 'ci_admin');

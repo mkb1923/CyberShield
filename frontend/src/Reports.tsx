@@ -1,3 +1,4 @@
+import { ui } from "./i18n";
 import { useState } from "react";
 import { download } from "./api";
 import { Field, Panel } from "./ui";
@@ -24,13 +25,13 @@ export default function Reports({ admin = false }: { admin?: boolean }) {
     <div className="page">
       <div className="pagehead">
         <div>
-          <small>CYBERSHIELD / REPORTS</small>
-          <h1>Raporlar</h1>
+          <small>{ui("CYBERSHIELD / REPORTS")}</small>
+          <h1>{ui("Raporlar")}</h1>
         </div>
       </div>
       {error && <p role="alert" className="error">{error}</p>}
       <div className="grid g2">
-        <Panel title="Özet raporları" tip="Tüm sayılar seçilen dönemde kayıtlı uygulama verisinden hesaplanır. Dönem olay zamanına göredir (UTC, iki gün dahil, en fazla 366 gün).">
+        <Panel title={ui("Özet raporları")} tip={ui("Tüm sayılar seçilen dönemde kayıtlı uygulama verisinden hesaplanır. Dönem olay zamanına göredir (UTC, iki gün dahil, en fazla 366 gün).")}>
           <form
             className="form grid g2"
             onSubmit={(ev) => {
@@ -40,33 +41,33 @@ export default function Reports({ admin = false }: { admin?: boolean }) {
               void get("reports/summary?" + p, `CyberShield-${p.get("kind")}-${p.get("start")}-${p.get("end")}.${p.get("format")}`, "summary");
             }}
           >
-            <Field label="Rapor">
+            <Field label={ui("Rapor")}>
               <select name="kind">
-                <option value="executive">Yönetici özeti</option>
-                <option value="threats">Tehdit özeti</option>
-                <option value="risk">Risk değerlendirmesi</option>
-                <option value="activity">Güvenlik etkinliği</option>
+                <option value="executive">{ui("Yönetici özeti")}</option>
+                <option value="threats">{ui("Tehdit özeti")}</option>
+                <option value="risk">{ui("Risk değerlendirmesi")}</option>
+                <option value="activity">{ui("Güvenlik etkinliği")}</option>
               </select>
             </Field>
-            <Field label="Biçim">
+            <Field label={ui("Biçim")}>
               <select name="format">
-                <option value="pdf">PDF</option>
-                <option value="csv">CSV</option>
-                <option value="json">JSON</option>
+                <option value="pdf">{ui("PDF")}</option>
+                <option value="csv">{ui("CSV")}</option>
+                <option value="json">{ui("JSON")}</option>
               </select>
             </Field>
-            <Field label="Başlangıç">
+            <Field label={ui("Başlangıç")}>
               <input required type="date" name="start" defaultValue={monthAgo} />
             </Field>
-            <Field label="Bitiş">
+            <Field label={ui("Bitiş")}>
               <input required type="date" name="end" defaultValue={today} />
             </Field>
             <button className="primary" disabled={!!busy}>
-              {busy === "summary" ? "Hazırlanıyor…" : "Raporu indir"}
+              {busy === "summary" ? ui("Hazırlanıyor…") : ui("Raporu indir")}
             </button>
           </form>
         </Panel>
-        <Panel title="Vaka raporu" tip="Son görülme tarihine göre · UTC · İki tarih de dahil · En fazla 10.000 vaka">
+        <Panel title={ui("Vaka raporu")} tip={ui("Son görülme tarihine göre · UTC · İki tarih de dahil · En fazla 10.000 vaka")}>
           <form
             className="form grid g2"
             onSubmit={(ev) => {
@@ -76,37 +77,37 @@ export default function Reports({ admin = false }: { admin?: boolean }) {
               void get("reports?" + params, "CyberShield-" + params.get("start") + "-" + params.get("end") + "." + params.get("format"), "cases");
             }}
           >
-            <Field label="Başlangıç">
+            <Field label={ui("Başlangıç")}>
               <input required type="date" name="start" defaultValue={today} />
             </Field>
-            <Field label="Bitiş">
+            <Field label={ui("Bitiş")}>
               <input required type="date" name="end" defaultValue={today} />
             </Field>
-            <Field label="Biçim">
+            <Field label={ui("Biçim")}>
               <select name="format">
-                <option value="pdf">PDF</option>
-                <option value="csv">CSV</option>
+                <option value="pdf">{ui("PDF")}</option>
+                <option value="csv">{ui("CSV")}</option>
               </select>
             </Field>
             <button className="primary" disabled={!!busy}>
-              {busy === "cases" ? "Hazırlanıyor…" : "Raporu indir"}
+              {busy === "cases" ? ui("Hazırlanıyor…") : ui("Raporu indir")}
             </button>
           </form>
         </Panel>
       </div>
-      <Panel title="Veri dışa aktarma" tip="CSV hücrelerinde formül başlangıçları etkisizleştirilir.">
+      <Panel title={ui("Veri dışa aktarma")} tip={ui("CSV hücrelerinde formül başlangıçları etkisizleştirilir.")}>
         <div className="row">
           <button className="ghost" onClick={() => void get("alerts/export?format=csv", "CyberShield-alerts.csv", "a")}>
-            Alarmlar · CSV
+            {ui("Alarmlar · CSV")}
           </button>
           <button className="ghost" onClick={() => void get("alerts/export?format=json", "CyberShield-alerts.json", "b")}>
-            Alarmlar · JSON
+            {ui("Alarmlar · JSON")}
           </button>
           <button className="ghost" onClick={() => void get("incidents/export?format=csv", "CyberShield-incidents.csv", "c")}>
-            Vakalar · CSV
+            {ui("Vakalar · CSV")}
           </button>
           <button className="ghost" onClick={() => void get("incidents/export?format=json", "CyberShield-incidents.json", "d")}>
-            Vakalar · JSON
+            {ui("Vakalar · JSON")}
           </button>
         </div>
       </Panel>

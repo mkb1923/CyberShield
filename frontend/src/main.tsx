@@ -1,3 +1,4 @@
+import { ui, locale as languageTag } from "./i18n";
 import { useState, useEffect, FormEvent, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -11,7 +12,7 @@ import ResponseCenter from "./Response";
 import Reports from "./Reports";
 import System from "./System";
 import { call, short, useLive } from "./api";
-import { currentLanguage, startTranslation } from "./i18n";
+import { currentLanguage, languages, selectLanguage } from "./i18n";
 import { MfaStep, QueueMonitor, ReauthDialog, Security } from "./V10";
 import { ApprovalInbox, AuditVerifications, ConnectorCatalog, CorrelationPanel, GovernanceSettings } from "./Workbench";
 import { AuditTools, Assets, GlobalSearch, Hunt, NotificationSettings, OrgSwitch, Playbooks, Rules, useTheme } from "./V9";
@@ -64,18 +65,18 @@ function Bell() {
   }, []);
   return (
     <div className="bell">
-      <button className="ghost" aria-expanded={open} aria-label={"Bildirimler, " + (data?.unread || 0) + " okunmamış"} onClick={() => setOpen(!open)}>
-        Bildirimler {data?.unread ? <span className="count">{data.unread}</span> : null}
+      <button className="ghost" aria-expanded={open} aria-label={ui("Bildirimler") + ", " + (data?.unread || 0) + ui(" okunmamış")} onClick={() => setOpen(!open)}>
+        {ui("Bildirimler")} {data?.unread ? <span className="count">{data.unread}</span> : null}
       </button>
       {open && (
-        <div className="popover" role="dialog" aria-label="Bildirimler">
+        <div className="popover" role="dialog" aria-label={ui("Bildirimler")}>
           {!data?.items.length ? (
-            <p className="muted">Bildirim yok.</p>
+            <p className="muted">{ui("Bildirim yok.")}</p>
           ) : (
             <>
               {!!data.unread && (
                 <button className="ghost small" onClick={() => void call("read?through=" + Math.max(...data.items.map((n) => n.id)), "POST").then(load)}>
-                  Görüntülenenleri okundu işaretle
+                  {ui("Görüntülenenleri okundu işaretle")}
                 </button>
               )}
               <ul>
@@ -96,26 +97,26 @@ function Bell() {
   );
 }
 
+function LanguagePicker() {
+  return <select className="language" aria-label={ui("Dil")} value={currentLanguage()} onChange={e=>selectLanguage(e.target.value)}>
+    {Object.entries(languages).map(([code,name])=><option key={code} value={code} lang={code} dir="auto">{name}</option>)}
+  </select>;
+}
+
 function Shell({ user, route, children, logout, busy }: { user: User; route: string; children: (live: string) => ReactNode; logout: () => void; busy: boolean }) {
   const live = useLive();
   const current = route.slice(1).split("/")[0] || "dashboard";
   const [theme, toggleTheme] = useTheme();
-  const lang = currentLanguage();
-  // Switching language reloads the page so every screen renders cleanly in it.
-  const setLang = (next: string) => {
-    localStorage.setItem("cs-lang", next);
-    location.reload();
-  };
   return (
     <div className="app">
       <ReauthDialog />
-      <a className="skip" href="#main">İçeriğe geç</a>
+      <a className="skip" href="#main">{ui("İçeriğe geç")}</a>
       <aside className="side">
         {brand}
-        <nav className="jump" aria-label="Ana menü">
-          {PAGES.map(([key, en, tr]) => (
+        <nav className="jump" aria-label={ui("Ana menü")}>
+          {PAGES.map(([key, , tr]) => (
             <a key={key} aria-current={current === key ? "page" : undefined} href={"#" + key} data-no-translate>
-              {lang === "tr" ? tr : en}
+              {ui(tr)}
             </a>
           ))}
         </nav>
@@ -125,19 +126,17 @@ function Shell({ user, route, children, logout, busy }: { user: User; route: str
         <GlobalSearch />
         <div className="me">
           <OrgSwitch />
-          <button className="ghost" aria-label={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"} onClick={toggleTheme}>
+          <button className="ghost" aria-label={theme === "dark" ? ui("Açık temaya geç") : ui("Koyu temaya geç")} onClick={toggleTheme}>
             {theme === "dark" ? "☀" : "☾"}
           </button>
-          <button className="ghost" aria-label={lang === "tr" ? "Arayüz dili: English" : "Interface language: Türkçe"} data-no-translate onClick={() => setLang(lang === "tr" ? "en" : "tr")}>
-            {lang === "tr" ? "EN" : "TR"}
-          </button>
-          <span className={"dot " + live} title={live === "live" ? "Canlı bağlantı" : "Canlı bağlantı yok"} />
+          <LanguagePicker />
+          <span className={"dot " + live} title={live === "live" ? ui("Canlı bağlantı") : ui("Canlı bağlantı yok")} />
           <Bell />
           <b>
             {user.name} · {user.role}
           </b>
           <button className="ghost" disabled={busy} onClick={logout}>
-            Çıkış
+            {ui("Çıkış")}
           </button>
         </div>
       </header>
@@ -199,7 +198,7 @@ function App() {
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Bağlantı hatası");
+      setError(e instanceof Error ? e.message : ui("Bağlantı hatası"));
     } finally {
       setBusy(false);
     }
@@ -255,13 +254,13 @@ function App() {
   useEffect(() => {
     if (!user) return;
     const timer = setInterval(() => {
-      api<User>("me").catch(() => setError("Oturum doğrulanamadı"));
+      api<User>("me").catch(() => setError(ui("Oturum doğrulanamadı")));
     }, 60000);
     let next = 0;
     function activity(event: Event) {
       if (!event.isTrusted || document.hidden || Date.now() < next) return;
       next = Date.now() + 30000;
-      void api("activity", "POST").catch(() => setError("Oturum yenilenemedi"));
+      void api("activity", "POST").catch(() => setError(ui("Oturum yenilenemedi")));
     }
     const events = ["pointerdown", "pointermove", "keydown", "wheel", "touchmove"];
     events.forEach((name) => window.addEventListener(name, activity, { passive: true }));
@@ -272,12 +271,12 @@ function App() {
   }, [user]);
   const status = (
     <div role="status">
-      {busy ? "Yükleniyor…" : error ? <em>{error}</em> : note}
+      {busy ? ui("Yükleniyor…") : error ? <em>{error}</em> : note}
     </div>
   );
   const password = (
     <label>
-      Parola
+      {ui("Parola")}
       <input
         name="password"
         type="password"
@@ -285,7 +284,7 @@ function App() {
         minLength={12}
         maxLength={128}
         autoComplete={user ? "new-password" : "current-password"}
-        placeholder={edit ? "Değişmeyecekse boş bırakın" : "12–128 karakter"}
+        placeholder={edit ? ui("Değişmeyecekse boş bırakın") : "12–128 karakter"}
       />
     </label>
   );
@@ -293,9 +292,9 @@ function App() {
     return (
       <main className="login">
         <section>
-          {brand}
-          <h1>Güvenli giriş</h1>
-          <p>Güvenlik operasyonları merkezi</p>
+          <LanguagePicker />{brand}
+          <h1>{ui("Güvenli giriş")}</h1>
+          <p>{ui("Güvenlik operasyonları merkezi")}</p>
           {challenge ? (
             <MfaStep<User> challenge={challenge} done={(u) => void enter(u)} back={() => setChallenge("")} />
           ) : (
@@ -309,7 +308,7 @@ function App() {
             }}
           >
             <label>
-              Kullanıcı adı
+              {ui("Kullanıcı adı")}
               <input
                 name="name"
                 autoComplete="username"
@@ -319,8 +318,8 @@ function App() {
               />
             </label>
             {password}
-            <button disabled={busy}>Oturum aç →</button>
-            {sso && <a href="/api/oidc/start">Kurumsal giriş · SSO</a>}
+            <button disabled={busy}>{ui("Oturum aç →")}</button>
+            {sso && <a href="/api/oidc/start">{ui("Kurumsal giriş · SSO")}</a>}
             {status}
           </form>
           )}
@@ -343,11 +342,11 @@ function App() {
       setEdit(undefined);
       if (edit?.id === user?.id) {
         clear();
-        setNote("Hesabınız değişti. Tekrar giriş yapın.");
+        setNote(ui("Hesabınız değişti. Tekrar giriş yapın."));
         return;
       }
       await load(tab);
-      setNote("Kullanıcı kaydedildi");
+      setNote(ui("Kullanıcı kaydedildi"));
     });
   }
   const admin = user.role === "Admin";
@@ -403,14 +402,14 @@ function App() {
           <Soc live={live} />
         ) : (
           <div className="page settings">
-            <small>CYBERSHIELD / SETTINGS</small>
+            <small>{ui("CYBERSHIELD / SETTINGS")}</small>
         <h1>
-          {user.role === "Admin" ? "Erişim ve sistem yönetimi" : "Hesabım"}
+          {user.role === "Admin" ? ui("Erişim ve sistem yönetimi") : ui("Hesabım")}
         </h1>
         {user.role !== "Admin" ? (
           <section>
-            Oturum açık · {user.name} · {user.role}
-            <p>Logları ve olayları Logs & Events ekranından inceleyebilirsiniz.</p>
+            {ui("Oturum açık ·")} {user.name} · {user.role}
+            <p>{ui("Logları ve olayları Logs & Events ekranından inceleyebilirsiniz.")}</p>
             {status}
             <NotificationSettings admin={false} />
           </section>
@@ -433,7 +432,7 @@ function App() {
                     })
                   }
                 >
-                  {t}
+                  {ui(t)}
                 </button>
               ))}
             </nav>
@@ -441,13 +440,13 @@ function App() {
             {!ready ? (
               !busy && (
                 <button onClick={() => run(() => load(tab))}>
-                  Yeniden dene
+                  {ui("Yeniden dene")}
                 </button>
               )
             ) : tab === "Kullanıcılar" ? (
               <div className="grid">
                 <section>
-                  <h2>Kullanıcılar · {users.length}</h2>
+                  <h2>{ui("Kullanıcılar ·")} {users.length}</h2>
                   {!users.length ? (
                     "Kayıt bulunamadı"
                   ) : (
@@ -466,7 +465,7 @@ function App() {
                             <td>{u.role}</td>
                             <td>
                               <span className={u.active ? "ok" : ""}>
-                                {u.active ? "● Aktif" : "Kapalı"}
+                                {u.active ? "● " + ui("Aktif hesap") : ui("Kapalı")}
                               </span>
                             </td>
                             <td>
@@ -474,7 +473,7 @@ function App() {
                                 disabled={busy}
                                 onClick={() => setEdit(u)}
                               >
-                                Düzenle
+                                {ui("Düzenle")}
                               </button>
                             </td>
                           </tr>
@@ -484,10 +483,10 @@ function App() {
                   )}
                 </section>
                 <section>
-                  <h2>{edit ? "Hesabı düzenle" : "Yeni kullanıcı"}</h2>
+                  <h2>{edit ? ui("Hesabı düzenle") : ui("Yeni kullanıcı")}</h2>
                   <form key={edit?.id || "new"} onSubmit={save}>
                     <label>
-                      Kullanıcı adı
+                      {ui("Kullanıcı adı")}
                       <input
                         name="name"
                         required
@@ -498,7 +497,7 @@ function App() {
                       />
                     </label>
                     <label>
-                      Rol
+                      {ui("Rol")}
                       <select name="role" defaultValue={edit?.role || "Viewer"}>
                         {["Viewer", "Analyst", "Admin"].map((x) => (
                           <option key={x}>{x}</option>
@@ -514,21 +513,21 @@ function App() {
                             name="active"
                             defaultChecked={edit.active}
                           />{" "}
-                          Aktif hesap
+                          {ui("Aktif hesap")}
                         </label>
                         <p>
-                          Kaydettiğinizde bu kullanıcının oturumları kapanır.
+                          {ui("Kaydettiğinizde bu kullanıcının oturumları kapanır.")}
                         </p>
                       </>
                     )}
-                    <button disabled={busy}>Kaydet</button>
+                    <button disabled={busy}>{ui("Kaydet")}</button>
                     {edit && (
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => setEdit(undefined)}
                       >
-                        İptal
+                        {ui("İptal")}
                       </button>
                     )}
                   </form>
@@ -548,12 +547,12 @@ function App() {
                     e.preventDefault();
                     void run(async () => {
                       await api("settings", "PUT", { retention_days: days });
-                      setNote("Süre kaydedildi");
+                      setNote(ui("Süre kaydedildi"));
                     });
                   }}
                 >
                   <label>
-                    Saklama süresi (gün)
+                    {ui("Saklama süresi (gün)")}
                     <input
                       type="number"
                       min="1"
@@ -564,15 +563,14 @@ function App() {
                     />
                   </label>
                   <p>
-                    Ham loglar, olaylar ve bağlı alarmlar bu süreden sonra
-                    saatlik olarak temizlenir. Denetim kayıtları kapsam dışıdır.
+                    {ui("Ham loglar, olaylar ve bağlı alarmlar bu süreden sonra saatlik olarak temizlenir. Denetim kayıtları kapsam dışıdır.")}
                   </p>
-                  <button disabled={busy}>Kaydet</button>
+                  <button disabled={busy}>{ui("Kaydet")}</button>
                 </form>
               </section>
             ) : (
               <section>
-                <h2>Denetim kayıtları</h2>
+                <h2>{ui("Denetim kayıtları")}</h2>
                 <AuditTools<Entry> onResults={setLogs} />
                 {!logs.length ? (
                   "Kayıt yok"
@@ -595,7 +593,7 @@ function App() {
                     <tbody>
                       {logs.map((l) => (
                         <tr key={l.id}>
-                          <td>{new Date(l.at).toLocaleString("tr-TR")}</td>
+                          <td>{new Date(l.at).toLocaleString(languageTag())}</td>
                           <td>{l.actor}</td>
                           <td>{l.action}</td>
                           <td>{l.target}</td>
@@ -617,11 +615,11 @@ function App() {
                           "audit?before=" + logs.at(-1)?.id,
                         );
                         setLogs([...logs, ...more]);
-                        if (!more.length) setNote("En eski kayda ulaşıldı");
+                        if (!more.length) setNote(ui("En eski kayda ulaşıldı"));
                       })
                     }
                   >
-                    Daha eski kayıtlar
+                    {ui("Daha eski kayıtlar")}
                   </button>
                 )}
               </section>
@@ -635,7 +633,7 @@ function App() {
     </Shell>
   );
 }
-if (currentLanguage() === "en") startTranslation();
+
 createRoot(document.getElementById("root")!).render(<App />);
 
 
