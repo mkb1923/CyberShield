@@ -1,0 +1,832 @@
+{
+ "split": "validation",
+ "fingerprint": "505d93685f8ab9f8264e2a5890706772bc243497ae76aca425c075421bca836c",
+ "scenarios": 120,
+ "organizations": 3,
+ "events_ingested": 11747,
+ "categories": 20,
+ "elapsed_s": 40.5,
+ "events_per_s": 289.7,
+ "batch_ms": {
+  "p50": 387.73,
+  "p95": 1279.95,
+  "p99": 2736.34
+ },
+ "batches": 78,
+ "alerts_in_scenarios": 195,
+ "duplicate_alerts": 0,
+ "duplicate_rate": 0.0,
+ "multi_alert_scenarios": 40,
+ "single_incident_groups": 31,
+ "background_alerts": 0,
+ "peak_rss_kib": 187616,
+ "results": {
+  "actionable": {
+   "tp": 47,
+   "fp": 26,
+   "tn": 34,
+   "fn": 13,
+   "precision": 0.6438,
+   "recall": 0.7833,
+   "f1": 0.7068,
+   "accuracy": 0.675,
+   "fpr": 0.4333,
+   "fnr": 0.2167
+  },
+  "any": {
+   "tp": 47,
+   "fp": 26,
+   "tn": 34,
+   "fn": 13,
+   "precision": 0.6438,
+   "recall": 0.7833,
+   "f1": 0.7068,
+   "accuracy": 0.675,
+   "fpr": 0.4333,
+   "fnr": 0.2167
+  },
+  "cat:activity_increase": {
+   "tp": 0,
+   "fp": 1,
+   "tn": 5,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.8333,
+   "fpr": 0.1667,
+   "fnr": null
+  },
+  "cat:admin_operation": {
+   "tp": 0,
+   "fp": 6,
+   "tn": 0,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.0,
+   "fpr": 1.0,
+   "fnr": null
+  },
+  "cat:burst_bruteforce": {
+   "tp": 6,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "cat:compromised_new_source": {
+   "tp": 6,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "cat:credential_stuffing": {
+   "tp": 4,
+   "fp": 0,
+   "tn": 0,
+   "fn": 2,
+   "precision": 1.0,
+   "recall": 0.6667,
+   "f1": 0.8,
+   "accuracy": 0.6667,
+   "fpr": null,
+   "fnr": 0.3333
+  },
+  "cat:distributed_bruteforce": {
+   "tp": 6,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "cat:expired_service_credential": {
+   "tp": 0,
+   "fp": 4,
+   "tn": 2,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.3333,
+   "fpr": 0.6667,
+   "fnr": null
+  },
+  "cat:internal_spray": {
+   "tp": 6,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "cat:legit_unusual_hours": {
+   "tp": 0,
+   "fp": 0,
+   "tn": 6,
+   "fn": 0,
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "accuracy": 1.0,
+   "fpr": 0.0,
+   "fnr": null
+  },
+  "cat:low_and_slow": {
+   "tp": 1,
+   "fp": 0,
+   "tn": 0,
+   "fn": 5,
+   "precision": 1.0,
+   "recall": 0.1667,
+   "f1": 0.2857,
+   "accuracy": 0.1667,
+   "fpr": null,
+   "fnr": 0.8333
+  },
+  "cat:maintenance_window": {
+   "tp": 0,
+   "fp": 6,
+   "tn": 0,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.0,
+   "fpr": 1.0,
+   "fnr": null
+  },
+  "cat:office": {
+   "tp": 0,
+   "fp": 0,
+   "tn": 6,
+   "fn": 0,
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "accuracy": 1.0,
+   "fpr": 0.0,
+   "fnr": null
+  },
+  "cat:password_spray": {
+   "tp": 6,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "cat:privilege_escalation": {
+   "tp": 6,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "cat:scheduled_job": {
+   "tp": 0,
+   "fp": 0,
+   "tn": 6,
+   "fn": 0,
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "accuracy": 1.0,
+   "fpr": 0.0,
+   "fnr": null
+  },
+  "cat:shared_nat": {
+   "tp": 0,
+   "fp": 5,
+   "tn": 1,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.1667,
+   "fpr": 0.8333,
+   "fnr": null
+  },
+  "cat:success_after_failures": {
+   "tp": 6,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "cat:typo_then_success": {
+   "tp": 0,
+   "fp": 4,
+   "tn": 2,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.3333,
+   "fpr": 0.6667,
+   "fnr": null
+  },
+  "cat:vpn_flaky_client": {
+   "tp": 0,
+   "fp": 0,
+   "tn": 6,
+   "fn": 0,
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "accuracy": 1.0,
+   "fpr": 0.0,
+   "fnr": null
+  },
+  "cat:vpn_to_ssh": {
+   "tp": 0,
+   "fp": 0,
+   "tn": 0,
+   "fn": 6,
+   "precision": null,
+   "recall": 0.0,
+   "f1": 0.0,
+   "accuracy": 0.0,
+   "fpr": null,
+   "fnr": 1.0
+  },
+  "variant:compromised_workstation": {
+   "tp": 2,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "variant:first_admin_change": {
+   "tp": 0,
+   "fp": 2,
+   "tn": 0,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.0,
+   "fpr": 1.0,
+   "fnr": null
+  },
+  "variant:first_seen_remote": {
+   "tp": 0,
+   "fp": 1,
+   "tn": 0,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.0,
+   "fpr": 1.0,
+   "fnr": null
+  },
+  "variant:new_laptop_same_subnet": {
+   "tp": 0,
+   "fp": 0,
+   "tn": 1,
+   "fn": 0,
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "accuracy": 1.0,
+   "fpr": 0.0,
+   "fnr": null
+  }
+ },
+ "actionable_rules_tp_fp": {
+  "auth_pressure": [
+   28,
+   17
+  ],
+  "brute_force": [
+   13,
+   1
+  ],
+  "corr_account_risk_escalation": [
+   6,
+   1
+  ],
+  "corr_baseline_shift": [
+   6,
+   5
+  ],
+  "corr_multi_account_source": [
+   16,
+   5
+  ],
+  "corr_multi_stage_auth": [
+   8,
+   1
+  ],
+  "new_source_login": [
+   16,
+   1
+  ],
+  "password_spraying": [
+   3,
+   0
+  ],
+  "privilege_change": [
+   6,
+   6
+  ],
+  "success_after_failures": [
+   3,
+   1
+  ]
+ },
+ "misclassified": [
+  [
+   2005,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   2008,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2010,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2012,
+   "typo_then_success",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek"
+    ],
+    [
+     "brute_force",
+     "Yüksek"
+    ],
+    [
+     "corr_account_risk_escalation",
+     "Yüksek"
+    ],
+    [
+     "corr_multi_stage_auth",
+     "Yüksek"
+    ],
+    [
+     "success_after_failures",
+     "Kritik"
+    ]
+   ]
+  ],
+  [
+   2016,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek"
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2022,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   2023,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2025,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2031,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek"
+    ],
+    [
+     "corr_baseline_shift",
+     "Orta"
+    ]
+   ]
+  ],
+  [
+   2032,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   2035,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   2044,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek"
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2045,
+   "activity_increase",
+   "default",
+   false,
+   [
+    [
+     "corr_baseline_shift",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2048,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2049,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2053,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   2054,
+   "admin_operation",
+   "first_admin_change",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2056,
+   "admin_operation",
+   "first_admin_change",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2057,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   2058,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   2060,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek"
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2068,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek"
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2071,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   2072,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   2073,
+   "typo_then_success",
+   "first_seen_remote",
+   false,
+   [
+    [
+     "new_source_login",
+     "Orta"
+    ]
+   ]
+  ],
+  [
+   2076,
+   "typo_then_success",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2079,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   2085,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2087,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   2097,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2098,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2100,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   2105,
+   "typo_then_success",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2107,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   2111,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2113,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek"
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2118,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "corr_baseline_shift",
+     "Orta"
+    ]
+   ]
+  ],
+  [
+   2119,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek"
+    ],
+    [
+     "corr_baseline_shift",
+     "Yüksek"
+    ]
+   ]
+  ],
+  [
+   2120,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek"
+    ],
+    [
+     "corr_baseline_shift",
+     "Yüksek"
+    ]
+   ]
+  ]
+ ]
+}

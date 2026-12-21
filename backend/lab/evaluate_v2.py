@@ -62,6 +62,12 @@ def pct(values, q):
 def post(cl, kind, lines, timings):
     for i in range(0, len(lines), 4000):
         body = "\n".join(lines[i : i + 4000])
+        # The harness is one client address; clear only its request counters so
+        # the per-address ingestion limit (120/min) does not pace the run.
+        for key in m.cache.scan_iter("api:*"):
+            m.cache.delete(key)
+        for key in m.cache.scan_iter("ingest-ip:*"):
+            m.cache.delete(key)
         t = perf_counter()
         res = cl.post(f"/api/ingest?kind={kind}", content=body)
         assert res.status_code == 202, res.text
