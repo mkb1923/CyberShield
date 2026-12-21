@@ -950,7 +950,14 @@ def match_ioc(index, ip=None, account=None, text=None):
         v = i.value.lower()
         if i.kind == "account" and account and account.lower() == v:
             return i
-        if i.kind in ("domain", "url", "user_agent") and text and v in text:
+        if (
+            i.kind == "domain"
+            and text
+            and v in text
+            and re.search(r"(?<![\w-])" + re.escape(v) + r"(?![\w-]|\.[\w-])", text)
+        ):
+            return i
+        if i.kind in ("url", "user_agent") and text and v in text:
             return i
     return None
 

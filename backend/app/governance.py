@@ -260,10 +260,12 @@ def incident_events(c, top, limit=2000):
             e.c.account,
             e.c.host,
             links.c.alert_id,
+            e.c.action,
+            e.c.outcome,
         )
         .join(links, links.c.raw_id == e.c.raw_id)
         .where(links.c.alert_id.in_(ids))
-        .order_by(e.c.raw_id)
+        .order_by(e.c.occurred_at, e.c.raw_id, links.c.alert_id)
         .limit(limit)
     ).all()
     return group, rows
@@ -298,6 +300,24 @@ def entity_graph(c, top):
             for b in present[i + 1 :]:
                 edges.setdefault(tuple(sorted((a, b))), set()).add(x.raw_id)
     rules = {str(a.id): a.rule for a in group}
+    timeline = {}
+    for x in rows:
+        item = timeline.setdefault(
+            x.raw_id,
+            dict(
+                raw_id=x.raw_id,
+                at=aware(x.occurred_at),
+                account=x.account,
+                host=x.host,
+                src_ip=str(x.src_ip) if x.src_ip else None,
+                action=x.action,
+                outcome=x.outcome,
+                detections=[],
+            ),
+        )
+        item["detections"].append(
+            dict(alert_id=x.alert_id, rule=rules.get(str(x.alert_id)))
+        )
     out_nodes = []
     for n in nodes.values():
         ev = sorted(n.pop("events"))
@@ -316,6 +336,8 @@ def entity_graph(c, top):
     ]
     return dict(
         incident=top,
+        observed=list(timeline.values())[:100],
+        observed_truncated=len(timeline) > 100 or len(rows) >= 2000,
         nodes=sorted(out_nodes, key=lambda n: (n["kind"], n["value"])),
         edges=sorted(out_edges, key=lambda e: (-e["event_count"], e["source"])),
         events_considered=len(rows),

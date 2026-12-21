@@ -294,9 +294,15 @@ def advance(m, c, run, actor):
     from .notify import notify_members
 
     pb = c.execute(sa.select(playbooks).where(playbooks.c.id == run.playbook)).first()
+    if not pb or not pb.enabled:
+        raise HTTPException(409, "Playbook devre dışı")
     inc = (
-        c.execute(sa.select(cases).where(cases.c.id == run.incident)).mappings().first()
+        c.execute(sa.select(cases).where(cases.c.id == run.incident).with_for_update())
+        .mappings()
+        .first()
     )
+    if not inc or inc["status"] in TERMINAL:
+        raise HTTPException(409, "Kapalı vakada playbook sürdürülemez")
     log = list(run.log or [])
     steps = [Step.model_validate(s) for s in pb.steps]
     pos, status = run.position, "running"
@@ -632,6 +638,18 @@ def register(m):
                     raise HTTPException(
                         409, "Yalnız başarısız çalıştırmalar yeniden denenebilir"
                     )
+                log = list(run.log or [])
+                if sum(item.get("result") == "retry" for item in log) >= 3:
+                    raise HTTPException(409, "Yeniden deneme sınırına ulaşıldı")
+                log.append(
+                    dict(
+                        result="retry",
+                        by=req.state.actor,
+                        at=datetime.now(timezone.utc).isoformat(),
+                    )
+                )
+                c.execute(runs.update().where(runs.c.id == rid).values(log=log))
+                run = c.execute(sa.select(runs).where(runs.c.id == rid)).one()
                 status = advance(m, c, run, req.state.actor)
             req.state.target, req.state.category = (
                 f"run {rid} {verb} → {'expired' if expired else status}",

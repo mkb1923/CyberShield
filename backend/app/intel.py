@@ -13,6 +13,8 @@ operator.
 """
 
 import json
+import re
+from urllib.parse import urlsplit
 import os
 from datetime import datetime, timedelta, timezone
 from ipaddress import ip_address, ip_network
@@ -47,6 +49,29 @@ class IocIn(BaseModel):
             self.value = str(ip_address(self.value))
         elif self.kind == "network":
             self.value = str(ip_network(self.value, strict=False))
+        elif self.kind == "domain":
+            domain = self.value.removesuffix(".").encode("idna").decode("ascii").lower()
+            if (
+                len(domain) > 253
+                or "." not in domain
+                or not all(
+                    re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+                    for label in domain.split(".")
+                )
+            ):
+                raise ValueError("Geçersiz alan adı")
+            self.value = domain
+        elif self.kind == "url":
+            url = urlsplit(self.value)
+            if (
+                url.scheme not in {"http", "https"}
+                or not url.hostname
+                or url.username is not None
+                or url.port == 0
+                or any(x.isspace() or ord(x) < 32 or x == chr(92) for x in self.value)
+            ):
+                raise ValueError("Geçersiz HTTP(S) adresi")
+            self.value = self.value.lower()
         else:
             self.value = self.value.lower()
         if self.source.startswith("cybershield"):

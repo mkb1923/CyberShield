@@ -43,6 +43,10 @@ class Cond(Strict):
             raise ValueError("En fazla 50 değer, değer başına 255 karakter")
         if self.op == "in" and not isinstance(self.value, list):
             self.value = [v.strip() for v in str(self.value).split(",") if v.strip()]
+        if self.op == "in" and (
+            not 1 <= len(self.value) <= 50 or any(not v.strip() for v in self.value)
+        ):
+            raise ValueError("1–50 boş olmayan değer gerekli")
         if self.op != "in" and isinstance(self.value, list):
             raise ValueError("Liste yalnız 'in' işleciyle kullanılabilir")
         if self.op == "cidr":
@@ -266,6 +270,8 @@ def register(m):
         )
         req.state.category = "hunt"
         with m.db.connect() as c:
+            if c.dialect.name == "postgresql":
+                c.exec_driver_sql("SET LOCAL statement_timeout = '5s'")
             if format == "csv":
                 _, rows = run(c, q, limit=10000)
                 cols = [

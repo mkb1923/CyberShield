@@ -74,3 +74,42 @@ def test_host_shift_with_explained_risk(client):  # noqa: F811
         x for x in hits[0]["risk_now"]["components"] if x["factor"] == "behavior"
     )
     assert factor["value"] == 12
+
+
+def test_indicator_boundaries_and_normalization():
+    import pytest
+    from app.intel import IocIn
+    from app.engine import ioc_index, match_ioc
+
+    item = IocIn(kind="domain", value="EXAMPLE.Test.")
+    assert item.value == "example.test"
+    index = ioc_index([item])
+    assert match_ioc(index, text="https://sub.example.test/") == item
+    assert not match_ioc(index, text="notexample.test example.test.local")
+    for kind, value in [
+        ("domain", "bad..test"),
+        ("url", "file:///tmp/"),
+        ("url", "https://a:b@example.test"),
+    ]:
+        with pytest.raises(ValueError):
+            IocIn(kind=kind, value=value)
+
+
+def test_hunt_list_limit_after_split():
+    import pytest
+    from app.hunt import Cond
+
+    for value in ([], [""], ",".join(["a"] * 51)):
+        with pytest.raises(ValueError):
+            Cond(field="account", op="in", value=value)
+
+
+def test_observed_graph_is_chronological(client):  # noqa: F811
+    login(client)
+    ingest(client, "linux", "\n".join(fails(12)[::-1]))
+    aid = next(a["id"] for a in alerts(client) if a["rule"] == "brute_force")
+    graph = client.get(f"/api/incidents/{aid}/graph").json()
+    events = graph["observed"]
+    assert len(events) == 12 and not graph["observed_truncated"]
+    assert [e["at"] for e in events] == sorted(e["at"] for e in events)
+    assert all(e["detections"] for e in events)
