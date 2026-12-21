@@ -1,0 +1,568 @@
+"""Detection and correlation V4: configurable defensive correlations over
+stored alerts and events, false-positive suppressions and rule quality.
+
+Every correlation alert lists its evidence: the contributing alert ids with
+rule, time and source kind (or the counts it compared), plus the parameters
+used. Correlations only read data already stored for the organization; they
+never contact external systems. Analyst verdicts are reported as analyst
+feedback, not as verified ground truth.
+"""
+
+import statistics
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+
+import sqlalchemy as sa
+from fastapi import HTTPException, Request
+from pydantic import BaseModel, ConfigDict, Field
+
+from .catalog import TERMINAL
+from .schema_v3 import b, e, r
+from .schema_v4 import links
+from .schema_v8 import alerts, cases
+from .tenancy import ORG
+from .util import aware
+
+meta = sa.MetaData()
+C = sa.Column
+T = sa.DateTime(timezone=True)
+
+suppressions = sa.Table(
+    "suppressions",
+    meta,
+    C("id", sa.Integer, primary_key=True),
+    C("org_id", sa.Integer, nullable=False, server_default="1"),
+    C("rule", sa.String(60), nullable=False),
+    C("dimension", sa.String(30), nullable=False),
+    C("group_key", sa.String(255), nullable=False),
+    C("reason", sa.String(300), nullable=False),
+    C("created_by", sa.String(50), nullable=False),
+    C("created_at", T, nullable=False),
+    C("until", T, nullable=False),
+    C("hits", sa.Integer, nullable=False, server_default="0"),
+    C("source_alert", sa.Integer),
+)
+
+ACCESS = {"brute_force", "password_spraying", "credential_stuffing"}
+FOOTHOLD = {"success_after_failures", "new_source_login", "unusual_login_time"}
+POST = {"privilege_change", "admin_tampering", "service_install"}
+CORR = (
+    "corr_multi_stage_auth",
+    "corr_multi_account_source",
+    "corr_account_risk_escalation",
+    "corr_admin_activity",
+    "corr_recurring_activity",
+    "corr_cross_source",
+    "corr_baseline_shift",
+)
+
+
+class Config(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    enabled: list[str] = Field(default_factory=lambda: list(CORR), max_length=len(CORR))
+    window_hours: int = Field(24, ge=1, le=168)
+    accounts_threshold: int = Field(5, ge=2, le=1000)
+    admin_threshold: int = Field(3, ge=2, le=100)
+    risk_threshold: int = Field(150, ge=50, le=1000)
+    recurring_days: int = Field(14, ge=3, le=90)
+    recurring_threshold: int = Field(3, ge=2, le=60)
+    baseline_days: int = Field(14, ge=7, le=60)
+    baseline_factor: float = Field(4.0, ge=1.5, le=100)
+    baseline_min: int = Field(30, ge=5, le=100000)
+
+
+settings_corr = sa.Table(
+    "settings",
+    sa.MetaData(),
+    C("id", sa.Integer, primary_key=True),
+    C("correlations", sa.JSON),
+)
+
+
+def config(c):
+    raw = c.scalar(sa.select(settings_corr.c.correlations))
+    if raw is None:
+        # Not configured: correlations stay off, so an upgrade does not
+        # change existing alert volumes. Administrators enable them.
+        return Config(enabled=[])
+    try:
+        cfg = Config(**(raw or {}))
+    except Exception:
+        cfg = Config()
+    cfg.enabled = [x for x in cfg.enabled if x in CORR]
+    return cfg
+
+
+def suppressed(c, rule, dimension, key):
+    """True (and counted) when an active analyst suppression matches."""
+    now = datetime.now(timezone.utc)
+    return bool(
+        c.execute(
+            suppressions.update()
+            .where(
+                suppressions.c.rule == rule,
+                suppressions.c.dimension == dimension,
+                suppressions.c.group_key == str(key)[:255],
+                suppressions.c.until > now,
+            )
+            .values(hits=suppressions.c.hits + 1)
+        ).rowcount
+    )
+
+
+def _related(c, col, key, since):
+    """Alerts linked to events where ``col == key`` and the incident's event
+    time is within the window. One row per (alert, source kind)."""
+    return c.execute(
+        sa.select(
+            alerts.c.id,
+            alerts.c.rule,
+            sa.func.coalesce(alerts.c.risk_score, alerts.c.score).label("risk"),
+            sa.func.min(e.c.occurred_at).label("first"),
+            sa.func.max(e.c.occurred_at).label("last"),
+            b.c.kind,
+            cases.c.status,
+        )
+        .select_from(
+            alerts.join(links, links.c.alert_id == alerts.c.id)
+            .join(e, e.c.raw_id == links.c.raw_id)
+            .join(r, r.c.id == e.c.raw_id)
+            .join(b, b.c.id == r.c.batch)
+            .join(cases, cases.c.id == alerts.c.id)
+        )
+        .where(col == key, cases.c.last_seen >= since, alerts.c.rule.not_like("corr_%"))
+        .group_by(
+            alerts.c.id,
+            alerts.c.rule,
+            alerts.c.risk_score,
+            alerts.c.score,
+            b.c.kind,
+            cases.c.status,
+        )
+    ).all()
+
+
+def _anchors(c, alert_ids, limit=500):
+    return [
+        x
+        for (x,) in c.execute(
+            sa.select(links.c.raw_id)
+            .where(links.c.alert_id.in_(alert_ids))
+            .order_by(links.c.raw_id.desc())
+            .limit(limit)
+        )
+    ]
+
+
+def _evidence(rows):
+    seen, out = set(), []
+    for x in sorted(rows, key=lambda x: aware(x.first)):
+        if x.id in seen:
+            continue
+        seen.add(x.id)
+        out.append(
+            dict(
+                alert_id=x.id,
+                rule=x.rule,
+                first=aware(x.first).isoformat(),
+                source=x.kind,
+            )
+        )
+    return out[:30]
+
+
+def run(c, rules, version, fresh, raised):
+    """Evaluate correlations for the entities touched by this batch."""
+    from .catalog import confidence
+    from .engine import raise_alert
+
+    if not fresh:
+        return []
+    cfg = config(c)
+    on = set(cfg.enabled) - set(getattr(rules, "disabled", ()))
+    if not on:
+        return []
+    anchor = max(aware(x.occurred_at) for x in fresh if x.occurred_at)
+    since = anchor - timedelta(hours=cfg.window_hours)
+    out = []
+
+    def fire(
+        rule,
+        dim,
+        key,
+        rows,
+        observed,
+        threshold,
+        weight,
+        explanation,
+        extra=None,
+        ids=None,
+    ):
+        ids = ids or _anchors(c, list({x.id for x in rows}))
+        if not ids:
+            return
+        details = dict(
+            explanation=explanation,
+            basis="correlation",
+            evidence=_evidence(rows) if rows else [],
+            parameters=dict(window_hours=cfg.window_hours, threshold=threshold),
+            **(extra or {}),
+        )
+        out.append(
+            raise_alert(
+                c,
+                rules,
+                version,
+                rule,
+                dim,
+                key,
+                ids,
+                observed,
+                threshold,
+                weight,
+                confidence(rule, observed, threshold),
+                details,
+            )
+        )
+
+    accounts = {x.account for x in fresh if x.account}
+    ips = {x.src_ip for x in fresh if x.src_ip}
+    hosts = {x.host for x in fresh if x.host}
+    for dim, col, keys in (
+        ("account", e.c.account, accounts),
+        ("src_ip", e.c.src_ip, ips),
+        ("host", e.c.host, hosts),
+    ):
+        for key in sorted(keys, key=str)[:200]:
+            rows = _related(c, col, key, since)
+            if not rows:
+                continue
+            by_rule = defaultdict(list)
+            for x in rows:
+                by_rule[x.rule].append(x)
+            names = set(by_rule)
+            # 1. Multi-stage authentication: access -> foothold -> post-access.
+            if "corr_multi_stage_auth" in on:
+                stages = [s for s in (ACCESS, FOOTHOLD, POST) if names & s]
+                if len(stages) >= 2 and names & FOOTHOLD:
+                    first_foothold = min(
+                        aware(x.first) for n in names & FOOTHOLD for x in by_rule[n]
+                    )
+                    before = [
+                        x
+                        for n in names & ACCESS
+                        for x in by_rule[n]
+                        if aware(x.first) <= first_foothold
+                    ]
+                    after = [
+                        x
+                        for n in names & POST
+                        for x in by_rule[n]
+                        if aware(x.last) >= first_foothold
+                    ]
+                    chain = (
+                        before
+                        + [x for n in names & FOOTHOLD for x in by_rule[n]]
+                        + after
+                    )
+                    n_stages = bool(before) + 1 + bool(after)
+                    if n_stages >= 2:
+                        fire(
+                            "corr_multi_stage_auth",
+                            dim,
+                            key,
+                            chain,
+                            n_stages,
+                            2,
+                            70,
+                            f"{key}: {n_stages} aşamalı kimlik doğrulama zinciri "
+                            f"({', '.join(sorted({x.rule for x in chain}))}).",
+                        )
+            # 2. One source touching many accounts (events behind its alerts).
+            if dim == "src_ip" and "corr_multi_account_source" in on:
+                touched = set(
+                    c.scalars(
+                        sa.select(sa.distinct(e.c.account))
+                        .select_from(e.join(links, links.c.raw_id == e.c.raw_id))
+                        .where(
+                            links.c.alert_id.in_([x.id for x in rows]),
+                            e.c.account.is_not(None),
+                        )
+                    )
+                )
+                if len(touched) >= cfg.accounts_threshold:
+                    fire(
+                        "corr_multi_account_source",
+                        dim,
+                        key,
+                        rows,
+                        len(touched),
+                        cfg.accounts_threshold,
+                        60,
+                        f"{key} kaynağıyla ilişkili alarmlar {len(touched)} farklı hesabı etkiliyor.",
+                        dict(accounts=sorted(touched)[:50]),
+                    )
+            # 3. Account risk escalation: several open detections add up.
+            if dim == "account" and "corr_account_risk_escalation" in on:
+                open_rows = [x for x in rows if x.status not in TERMINAL]
+                best = {}
+                for x in open_rows:
+                    best[x.rule] = max(best.get(x.rule, 0), int(x.risk or 0))
+                total = sum(best.values())
+                if len(best) >= 2 and total >= cfg.risk_threshold:
+                    fire(
+                        "corr_account_risk_escalation",
+                        dim,
+                        key,
+                        open_rows,
+                        total,
+                        cfg.risk_threshold,
+                        60,
+                        f"{key} hesabında {len(best)} farklı kuralın açık alarmları toplam risk {total} oluşturuyor.",
+                        dict(risk_by_rule=best),
+                    )
+            # 4. Abnormal administrative activity volume.
+            if dim in ("account", "host") and "corr_admin_activity" in on:
+                admin = [x for n in names & POST for x in by_rule[n]]
+                count = len({x.id for x in admin})
+                if count >= cfg.admin_threshold:
+                    fire(
+                        "corr_admin_activity",
+                        dim,
+                        key,
+                        admin,
+                        count,
+                        cfg.admin_threshold,
+                        55,
+                        f"{key}: pencere içinde {count} yönetimsel/ayrıcalık alarmı.",
+                    )
+            # 5. Related alerts across ingestion sources.
+            if "corr_cross_source" in on:
+                kinds = sorted({x.kind for x in rows})
+                if len(kinds) >= 2:
+                    fire(
+                        "corr_cross_source",
+                        dim,
+                        key,
+                        rows,
+                        len(kinds),
+                        2,
+                        50,
+                        f"{key} için {len(kinds)} farklı kaynaktan alarm: {', '.join(kinds)}.",
+                        dict(sources=kinds),
+                    )
+            # 6. Recurring suspicious activity over a longer window.
+            if "corr_recurring_activity" in on:
+                long_rows = _related(
+                    c, col, key, anchor - timedelta(days=cfg.recurring_days)
+                )
+                days = sorted({aware(x.first).date().isoformat() for x in long_rows})
+                if len(days) >= cfg.recurring_threshold:
+                    fire(
+                        "corr_recurring_activity",
+                        dim,
+                        key,
+                        long_rows,
+                        len(days),
+                        cfg.recurring_threshold,
+                        45,
+                        f"{key} için son {cfg.recurring_days} günde {len(days)} farklı günde şüpheli etkinlik.",
+                        dict(days=days),
+                    )
+        # 7. Daily volume against the account's own baseline.
+        if dim == "account" and "corr_baseline_shift" in on:
+            for key in sorted(keys)[:200]:
+                out.extend(_baseline(c, rules, version, cfg, key, anchor, fire))
+    return [x for x in out if x]
+
+
+def _baseline(c, rules, version, cfg, account, anchor, fire):
+    start = anchor - timedelta(days=cfg.baseline_days + 1)
+    day = sa.func.date(e.c.occurred_at)
+    counts = {
+        str(k): v
+        for k, v in c.execute(
+            sa.select(day, sa.func.count())
+            .where(
+                e.c.account == account,
+                e.c.occurred_at >= start,
+                e.c.occurred_at <= anchor,
+            )
+            .group_by(day)
+        ).all()
+    }
+    current = counts.pop(str(anchor.date()), 0)
+    history = list(counts.values())
+    if len(history) < 7 or current < cfg.baseline_min:
+        return []
+    med = statistics.median(history)
+    if med <= 0 or current < med * cfg.baseline_factor:
+        return []
+    ids = [
+        x
+        for (x,) in c.execute(
+            sa.select(e.c.raw_id)
+            .where(e.c.account == account, day == anchor.date())
+            .order_by(e.c.raw_id.desc())
+            .limit(200)
+        )
+    ]
+    fire(
+        "corr_baseline_shift",
+        "account",
+        account,
+        [],
+        int(current),
+        int(med * cfg.baseline_factor),
+        40,
+        f"{account}: bugün {current} olay; önceki {len(history)} günün medyanı {med:g} "
+        f"(×{cfg.baseline_factor:g} eşiği aşıldı).",
+        dict(today=current, median=med, history_days=len(history)),
+        ids=ids,
+    )
+    return []
+
+
+class Suppress(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    days: int = Field(ge=1, le=90)
+    reason: str = Field(min_length=5, max_length=300)
+
+
+def register(m):
+    from .catalog import describe
+
+    @m.app.get("/api/correlations/config")
+    def get_config():
+        with m.db.connect() as c:
+            cfg = config(c)
+        return dict(
+            cfg.model_dump(),
+            defaults=Config().model_dump(),
+            available=[dict(rule=x, title=describe(x)["title"]) for x in CORR],
+        )
+
+    @m.app.put("/api/correlations/config")
+    def put_config(data: Config, req: Request):
+        unknown = set(data.enabled) - set(CORR)
+        if unknown:
+            raise HTTPException(422, "Bilinmeyen korelasyon")
+        req.state.category = "detection"
+        with m.db.begin() as c:
+            before = config(c).model_dump()
+            c.execute(settings_corr.update().values(correlations=data.model_dump()))
+        req.state.changes = dict(before=before, after=data.model_dump())
+        return data.model_dump()
+
+    @m.app.post("/api/alerts/{aid}/suppress")
+    def suppress(aid: int, data: Suppress, req: Request):
+        """Analyst false-positive suppression for this rule and entity."""
+        now = datetime.now(timezone.utc)
+        req.state.category = "detection"
+        with m.db.begin() as c:
+            a = c.execute(
+                sa.select(alerts.c.rule, alerts.c.dimension, alerts.c.group_key).where(
+                    alerts.c.id == aid
+                )
+            ).first()
+            if not a:
+                raise HTTPException(404, "Alarm bulunamadı")
+            sid = c.execute(
+                suppressions.insert().values(
+                    org_id=ORG.get(),
+                    rule=a.rule,
+                    dimension=a.dimension,
+                    group_key=a.group_key,
+                    reason=data.reason,
+                    created_by=req.state.user["name"],
+                    created_at=now,
+                    until=now + timedelta(days=data.days),
+                    source_alert=aid,
+                )
+            ).inserted_primary_key[0]
+        req.state.target = f"{a.rule}:{a.group_key}"
+        return dict(id=sid, until=now + timedelta(days=data.days))
+
+    @m.app.get("/api/suppressions")
+    def list_suppressions():
+        with m.db.connect() as c:
+            rows = c.execute(
+                sa.select(suppressions).order_by(suppressions.c.id.desc()).limit(200)
+            ).mappings()
+            now = datetime.now(timezone.utc)
+            return [dict(x, active=aware(x["until"]) > now) for x in rows]
+
+    @m.app.delete("/api/suppressions/{sid}")
+    def end_suppression(sid: int, req: Request):
+        req.state.category = "detection"
+        with m.db.begin() as c:
+            if not c.execute(
+                suppressions.update()
+                .where(suppressions.c.id == sid)
+                .values(until=datetime.now(timezone.utc))
+            ).rowcount:
+                raise HTTPException(404, "Bastırma bulunamadı")
+        return {"ok": True}
+
+    @m.app.get("/api/rules/quality")
+    def quality(days: int = 30):
+        """Per-rule quality metrics. Verdicts are analyst feedback, not
+        verified ground truth; small samples are flagged."""
+        days = max(1, min(days, 365))
+        since = datetime.now(timezone.utc) - timedelta(days=days)
+        top = sa.func.coalesce(cases.c.parent, cases.c.id)
+        with m.db.connect() as c:
+            rows = (
+                c.execute(
+                    sa.select(
+                        alerts.c.rule,
+                        sa.func.count().label("triggers"),
+                        sa.func.count()
+                        .filter(cases.c.status != "open")
+                        .label("reviewed"),
+                        sa.func.count()
+                        .filter(cases.c.verdict == "true_positive")
+                        .label("confirmed"),
+                        sa.func.count()
+                        .filter(cases.c.verdict.in_(["false_positive", "benign"]))
+                        .label("false_positive_reports"),
+                        sa.func.count(sa.distinct(top)).label("incidents"),
+                        sa.func.sum(alerts.c.duplicates).label("deduplicated"),
+                    )
+                    .join(cases, cases.c.id == alerts.c.id)
+                    .where(
+                        alerts.c.detected_at >= since, alerts.c.rule != "manual_report"
+                    )
+                    .group_by(alerts.c.rule)
+                    .order_by(sa.func.count().desc())
+                )
+                .mappings()
+                .all()
+            )
+            hits = dict(
+                c.execute(
+                    sa.select(
+                        suppressions.c.rule, sa.func.sum(suppressions.c.hits)
+                    ).group_by(suppressions.c.rule)
+                ).all()
+            )
+        items = []
+        for x in rows:
+            x = dict(x)
+            judged = x["confirmed"] + x["false_positive_reports"]
+            x.update(
+                title=describe(x["rule"])["title"],
+                per_day=round(x["triggers"] / days, 2),
+                suppressed=int(hits.get(x["rule"]) or 0),
+                deduplicated=int(x["deduplicated"] or 0),
+                analyst_precision=round(x["confirmed"] / judged, 2) if judged else None,
+                sample_note=None
+                if judged >= 10
+                else "10'dan az analist kararı; oran güvenilir değil",
+            )
+            items.append(x)
+        return dict(
+            days=days,
+            items=items,
+            qualifier="Kesinlik, analist kararlarından hesaplanır; doğrulanmış gerçek değildir.",
+        )

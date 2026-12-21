@@ -1,0 +1,180 @@
+name: cybershield
+services:
+  keys:
+    image: python:3.12-slim
+    volumes: [owner:/owner, client:/client, monitor:/monitor]
+    command:
+      - python
+      - -c
+      - |
+        import base64, pathlib, secrets, os
+        for path in ['/owner/postgres','/client/shield','/client/data_key',
+                     '/client/metrics_token']:
+            p = pathlib.Path(path)
+            if not p.exists():
+                # data_key: Fernet key for secrets at rest (TOTP seeds).
+                value = (base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
+                         if path.endswith('data_key') else secrets.token_hex(32))
+                p.write_text(value)
+            os.chown(p, 10001, 0)
+            p.chmod(0o400)
+        # Copies for the optional monitoring profile, each readable only by
+        # its consumer (Prometheus runs as 65534, Grafana as 472).
+        token = pathlib.Path('/client/metrics_token').read_text()
+        grafana = pathlib.Path('/monitor/grafana_admin')
+        if not grafana.exists():
+            grafana.write_text(secrets.token_urlsafe(24))
+        pathlib.Path('/monitor/metrics_token').write_text(token)
+        for name, uid in (('metrics_token', 65534), ('grafana_admin', 472)):
+            os.chown('/monitor/' + name, uid, 0)
+            os.chmod('/monitor/' + name, 0o400)
+  db:
+    image: postgres:16-bookworm
+    depends_on:
+      keys: {condition: service_completed_successfully}
+    environment:
+      POSTGRES_DB: shield
+      POSTGRES_PASSWORD_FILE: /owner/postgres
+    volumes: [owner:/owner:ro, data:/var/lib/postgresql/data]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "shield"]
+      interval: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+  migrate:
+    build: backend
+    command: python -m alembic upgrade head
+    depends_on:
+      db: {condition: service_healthy}
+    volumes: [owner:/keys:ro, client:/client:ro]
+  api:
+    build: backend
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    environment:
+      ORIGIN: ${ORIGIN:-http://localhost:8080}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      APP_VERSION: ${APP_VERSION:-12.0.2}
+      CS_METRICS_TOKEN_FILE: /keys/metrics_token
+      INTEL_FILE: ${INTEL_FILE:-}
+      IP_FEED: ${IP_FEED:-}
+      CS_EXTERNAL_NOTIFICATIONS: ${CS_EXTERNAL_NOTIFICATIONS:-0}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    volumes: [client:/keys:ro]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/ready',timeout=2).close()"]
+      interval: 3s
+      retries: 20
+  worker:
+    build: backend
+    command: python -m app.worker
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # External notifications (webhook/e-mail) stay off unless set to 1.
+      CS_EXTERNAL_NOTIFICATIONS: ${CS_EXTERNAL_NOTIFICATIONS:-0}
+      CS_SMTP_HOST: ${CS_SMTP_HOST:-}
+      CS_SMTP_PORT: ${CS_SMTP_PORT:-587}
+      CS_SMTP_FROM: ${CS_SMTP_FROM:-}
+      CS_SMTP_USER: ${CS_SMTP_USER:-}
+      CS_SMTP_PASSWORD: ${CS_SMTP_PASSWORD:-}
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.healthcheck", "worker", "60"]
+      interval: 30s
+      start_period: 30s
+      retries: 3
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    volumes: [client:/keys:ro]
+  insights:
+    build: backend
+    command: python -m app.analysis_worker
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    environment:
+      IP_FEED: ${IP_FEED:-}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.healthcheck", "insights", "120"]
+      interval: 30s
+      start_period: 60s
+      retries: 3
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    volumes: [client:/keys:ro]
+  web:
+    build: frontend
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 15s
+      retries: 5
+    depends_on:
+      api: {condition: service_healthy}
+    ports: ["127.0.0.1:8080:80"]
+  # Optional monitoring: docker compose --profile monitoring up -d
+  # Both UIs listen on 127.0.0.1 only. Grafana's admin password is generated
+  # into the monitor volume (see docs/OBSERVABILITY.md).
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [monitoring]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --query.timeout=30s
+    depends_on:
+      api: {condition: service_healthy}
+    volumes:
+      - ./deploy/prometheus:/etc/prometheus:ro
+      - monitor:/monitor:ro
+      - prometheus:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+  grafana:
+    image: grafana/grafana-oss:12.1.1
+    profiles: [monitoring]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /monitor/grafana_admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    depends_on: [prometheus]
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - monitor:/monitor:ro
+      - grafana:/var/lib/grafana
+    ports: ["127.0.0.1:3000:3000"]
+volumes:
+  data:
+  owner:
+  client:
+  monitor:
+  prometheus:
+  grafana:
+

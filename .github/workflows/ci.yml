@@ -1,0 +1,71 @@
+name: CyberShield
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # Real PostgreSQL so the row-level-security tenant isolation tests run.
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-retries 20
+    env:
+      CS_PG_URL: postgresql+psycopg://postgres:ci-only-not-a-secret@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan Git history for secrets
+        run: |
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz -o "$RUNNER_TEMP/gitleaks.tar.gz"
+          echo "9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install -r backend/dev.txt
+      - run: ruff check backend && ruff format --check backend
+      - run: python -m pytest -q -rs
+        working-directory: backend
+      - run: pip install pip-audit && pip-audit -r backend/requirements.txt
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: frontend
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - run: npm install --no-save --prefix tests/e2e playwright@1.56.1
+      - run: tests/e2e/node_modules/.bin/playwright install --with-deps chromium
+      - run: bash tests/e2e/run.sh
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: CyberShield
+          include-hidden-files: true
+          path: |
+            backend/app/**/*.py
+            backend/migrations/**/*.py
+            backend/alembic.ini
+            backend/requirements.txt
+            backend/Dockerfile
+            frontend/src
+            frontend/*.json
+            frontend/index.html
+            frontend/nginx.conf
+            frontend/Dockerfile
+            compose.yaml
+            compose.ca.yaml
+            compose.enterprise.yaml
+            deploy/**
+            scripts/**
+            README.md
+            docs/**
+            .env.example

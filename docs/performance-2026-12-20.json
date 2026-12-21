@@ -1,0 +1,133 @@
+{
+ "environment": {
+  "python": "3.12.3",
+  "postgres": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+  "cpus": 4,
+  "memory_gib": 15.7,
+  "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39",
+  "measured_at": "2026-12-20T13:25:55+00:00",
+  "note": "Single process, API via in-process TestClient (no network or nginx hop)."
+ },
+ "runs": [
+  {
+   "events_requested": 1000,
+   "events_stored": 1000,
+   "alerts": 3,
+   "ingest_api_seconds": 0.03,
+   "processing_seconds": 0.91,
+   "processing_events_per_second": 1099.0,
+   "api": {
+    "GET /api/soc/overview?range=24h": {
+     "p50_ms": 31.5,
+     "p95_ms": 49.0,
+     "runs": 15
+    },
+    "GET /api/alerts": {
+     "p50_ms": 10.2,
+     "p95_ms": 12.7,
+     "runs": 15
+    },
+    "GET /api/incidents": {
+     "p50_ms": 10.3,
+     "p95_ms": 12.7,
+     "runs": 15
+    },
+    "GET /api/logs": {
+     "p50_ms": 14.0,
+     "p95_ms": 68.4,
+     "runs": 15
+    },
+    "GET /api/assets": {
+     "p50_ms": 8.1,
+     "p95_ms": 10.6,
+     "runs": 15
+    },
+    "POST /api/hunt/search (2 conditions, 48h)": {
+     "p50_ms": 15.1,
+     "p95_ms": 18.3,
+     "runs": 15
+    }
+   }
+  },
+  {
+   "events_requested": 10000,
+   "events_stored": 10000,
+   "alerts": 246,
+   "ingest_api_seconds": 0.21,
+   "processing_seconds": 11.61,
+   "processing_events_per_second": 861.2,
+   "api": {
+    "GET /api/soc/overview?range=24h": {
+     "p50_ms": 66.2,
+     "p95_ms": 76.9,
+     "runs": 15
+    },
+    "GET /api/alerts": {
+     "p50_ms": 20.0,
+     "p95_ms": 21.9,
+     "runs": 15
+    },
+    "GET /api/incidents": {
+     "p50_ms": 11.9,
+     "p95_ms": 14.3,
+     "runs": 15
+    },
+    "GET /api/logs": {
+     "p50_ms": 12.4,
+     "p95_ms": 21.9,
+     "runs": 15
+    },
+    "GET /api/assets": {
+     "p50_ms": 8.5,
+     "p95_ms": 9.7,
+     "runs": 15
+    },
+    "POST /api/hunt/search (2 conditions, 48h)": {
+     "p50_ms": 21.9,
+     "p95_ms": 25.9,
+     "runs": 15
+    }
+   }
+  },
+  {
+   "events_requested": 100000,
+   "events_stored": 100000,
+   "alerts": 309,
+   "ingest_api_seconds": 2.29,
+   "processing_seconds": 161.15,
+   "processing_events_per_second": 620.5,
+   "api": {
+    "GET /api/soc/overview?range=24h": {
+     "p50_ms": 433.0,
+     "p95_ms": 447.9,
+     "runs": 15
+    },
+    "GET /api/alerts": {
+     "p50_ms": 19.6,
+     "p95_ms": 22.1,
+     "runs": 15
+    },
+    "GET /api/incidents": {
+     "p50_ms": 13.8,
+     "p95_ms": 17.8,
+     "runs": 15
+    },
+    "GET /api/logs": {
+     "p50_ms": 13.2,
+     "p95_ms": 17.1,
+     "runs": 15
+    },
+    "GET /api/assets": {
+     "p50_ms": 8.7,
+     "p95_ms": 9.8,
+     "runs": 15
+    },
+    "POST /api/hunt/search (2 conditions, 48h)": {
+     "p50_ms": 66.9,
+     "p95_ms": 75.7,
+     "runs": 15
+    }
+   }
+  }
+ ]
+}

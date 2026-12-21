@@ -1,0 +1,375 @@
+import { useState } from "react";
+import { SEVERITIES, call, dt, qs, short, useResource } from "./api";
+import { Empty, Field, Pager, Panel, Sev, State, View, useConfirm } from "./ui";
+
+type Ioc = { id: number; kind: string; value: string; provenance: string; source: string; confidence: number; severity: string; description: string | null; active: boolean; created_by: string; expires: string | null; hits: number; last_seen: string | null };
+type Page = { items: Ioc[]; total: number; page: number; size: number };
+type Asset = { id: number; kind: string; value: string; criticality: string; label: string | null };
+type Mitre = { techniques: { id: string; name: string; tactic: string; rules: string[]; alerts: number }[]; mapping: string };
+type Sources = { sources: { name: string; provenance: string; configured: boolean }[]; counts: { provenance: string; source: string; active: number }[]; external: boolean };
+type IpContext = {
+  ip: string;
+  indicators: Ioc[];
+  verified: boolean;
+  reputation: { location: string | null; risk: number | null; source: string } | null;
+  history: { events: number; first: string | null; last: string | null; alerts: { id: number; title: string; severity: string; status: string; occurred_at: string }[] };
+};
+
+const CRIT: Record<string, string> = { critical: "Kritik", high: "Yüksek", medium: "Orta", low: "Düşük" };
+
+function IpLookup({ initial }: { initial: string }) {
+  const [ip, setIp] = useState(initial);
+  const { data, error } = useResource<IpContext>(ip ? "intel/ip/" + encodeURIComponent(ip) : null, [ip], false);
+  return (
+    <Panel title="IP bağlamı" tip="Doğrulanmış göstergeler, yerel itibar kaynağı ve CyberShield geçmişi. Dış servis sorgulanmaz.">
+      <form
+        className="inline"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const v = String(new FormData(e.currentTarget).get("ip") || "").trim();
+          setIp(v);
+          location.hash = "intel/ip/" + v;
+        }}
+      >
+        <input name="ip" defaultValue={initial} placeholder="192.0.2.10" aria-label="IP adresi" />
+        <button className="primary">Sorgula</button>
+      </form>
+      {ip && error && <p role="alert" className="error">{error}</p>}
+      {ip && data && (
+        <div className="grid g3">
+          <div>
+            <h3>Değerlendirme</h3>
+            <p>
+              {data.verified ? (
+                <span className="tag v-verified">Doğrulanmış istihbarat eşleşmesi</span>
+              ) : data.indicators.length ? (
+                <span className="tag v-heuristic">Yalnız sezgisel işaret</span>
+              ) : (
+                <span className="tag">Gösterge eşleşmesi yok</span>
+              )}
+            </p>
+            {data.indicators.map((i) => (
+              <p key={i.id}>
+                {i.kind} {i.value} · {i.source} · güven {i.confidence} · {i.provenance === "verified" ? "doğrulanmış" : "sezgisel"}
+              </p>
+            ))}
+            <p className="muted">İtibar: {data.reputation ? `${data.reputation.location ?? "konum yok"} · risk ${data.reputation.risk ?? "—"}/10 (${data.reputation.source})` : "yerel itibar verisi yok"}</p>
+          </div>
+          <div>
+            <h3>Geçmiş</h3>
+            <p>
+              {data.history.events} olay · {dt(data.history.first)} – {dt(data.history.last)}
+            </p>
+          </div>
+          <div>
+            <h3>İlgili alarmlar</h3>
+            {!data.history.alerts.length ? (
+              <Empty>Alarm yok.</Empty>
+            ) : (
+              <ul className="list">
+                {data.history.alerts.map((a) => (
+                  <li key={a.id}>
+                    <Sev value={a.severity} /> <a href={"#incidents/" + a.id}>#{a.id}</a> {a.title} <State value={a.status} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function Indicators({ canEdit }: { canEdit: boolean }) {
+  const [filters, setFilters] = useState<Record<string, string>>({ active: "true" });
+  const [page, setPage] = useState(1);
+  const path = "intel/iocs?" + qs({ ...filters, page, size: 25 });
+  const { data, error, reload } = useResource<Page>(path, [path]);
+  const [msg, setMsg] = useState("");
+  const confirm = useConfirm();
+  return (
+    <Panel title="Tehdit göstergeleri (IOC)" tip="Doğrulanmış göstergeler alarm üretir. Sezgisel göstergeler CyberShield yanıtlarından gelir ve yalnız risk puanına küçük bir katkı ekler.">
+      {confirm.node}
+      {canEdit && (
+        <form
+          className="form grid g4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = e.currentTarget;
+            const d = Object.fromEntries(new FormData(f)) as Record<string, string>;
+            setMsg("");
+            void call("intel/iocs", "POST", { ...d, confidence: Number(d.confidence), days: d.days ? Number(d.days) : null })
+              .then(() => {
+                f.reset();
+                setMsg("Gösterge kaydedildi");
+                return reload();
+              })
+              .catch((er) => setMsg(er.message));
+          }}
+        >
+          <Field label="Tür">
+            <select name="kind">
+              <option value="ip">IP</option>
+              <option value="network">Ağ (CIDR)</option>
+              <option value="domain">Alan adı</option>
+              <option value="url">URL parçası</option>
+              <option value="user_agent">User-Agent</option>
+              <option value="account">Hesap</option>
+            </select>
+          </Field>
+          <Field label="Değer">
+            <input name="value" required maxLength={512} />
+          </Field>
+          <Field label="Kaynak">
+            <input name="source" defaultValue="analyst" maxLength={100} />
+          </Field>
+          <Field label="Güven (0–100)">
+            <input name="confidence" type="number" min={0} max={100} defaultValue={80} />
+          </Field>
+          <Field label="Önem">
+            <select name="severity" defaultValue="Yüksek">
+              {SEVERITIES.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Geçerlilik (gün)">
+            <input name="days" type="number" min={1} max={3650} defaultValue={90} />
+          </Field>
+          <Field label="Açıklama">
+            <input name="description" maxLength={500} />
+          </Field>
+          <button className="primary">Ekle</button>
+        </form>
+      )}
+      {msg && <p role="status" className="note">{msg}</p>}
+      <div className="filters">
+        <input type="search" placeholder="Değer ara" aria-label="Gösterge ara" onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))} />
+        <select aria-label="Köken" onChange={(e) => setFilters((f) => ({ ...f, provenance: e.target.value }))}>
+          <option value="">Tüm kökenler</option>
+          <option value="verified">Doğrulanmış</option>
+          <option value="heuristic">Sezgisel</option>
+        </select>
+        <select aria-label="Etkinlik" value={filters.active} onChange={(e) => setFilters((f) => ({ ...f, active: e.target.value }))}>
+          <option value="true">Etkin</option>
+          <option value="false">Pasif</option>
+          <option value="">Tümü</option>
+        </select>
+      </div>
+      <View data={data} error={error} retry={reload} empty={(d) => !d.items.length}>
+        {(d) => (
+          <>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Gösterge</th>
+                  <th>Köken</th>
+                  <th>Kaynak</th>
+                  <th>Önem</th>
+                  <th>Güven</th>
+                  <th>Eşleşme</th>
+                  <th>Bitiş</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {d.items.map((i) => (
+                  <tr key={i.id} className={i.active ? "" : "muted"}>
+                    <td className="mono">
+                      {i.kind}: {i.value}
+                      {i.description && <small className="muted"> · {i.description}</small>}
+                    </td>
+                    <td>
+                      <span className={"tag v-" + i.provenance}>{i.provenance === "verified" ? "Doğrulanmış" : "Sezgisel"}</span>
+                    </td>
+                    <td>{i.source}</td>
+                    <td>
+                      <Sev value={i.severity} />
+                    </td>
+                    <td>{i.confidence}</td>
+                    <td>
+                      {i.hits} {i.last_seen && <small className="muted">· {short(i.last_seen)}</small>}
+                    </td>
+                    <td>{i.expires ? short(i.expires) : "Süresiz"}</td>
+                    <td>
+                      {canEdit && i.active && (
+                        <button className="ghost small" onClick={() => confirm.ask({ title: "Gösterge pasifleştirilsin mi?", body: <p className="mono">{i.kind}: {i.value}</p>, confirm: "Pasifleştir", danger: true, run: async () => { await call(`intel/iocs/${i.id}/deactivate`, "POST"); await reload(); } })}>
+                          Pasifleştir
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <Pager page={d.page} size={d.size} total={d.total} go={setPage} />
+          </>
+        )}
+      </View>
+    </Panel>
+  );
+}
+
+function Assets({ admin }: { admin: boolean }) {
+  const { data, error, reload } = useResource<Asset[]>("assets");
+  const [msg, setMsg] = useState("");
+  const confirm = useConfirm();
+  return (
+    <Panel title="Varlık önemi" tip="Kritik hesap, sunucu ve ağlar risk puanına +0/+5/+10/+15 ekler.">
+      {confirm.node}
+      {admin && (
+        <form
+          className="form grid g4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = e.currentTarget;
+            void call("assets", "POST", Object.fromEntries(new FormData(f)))
+              .then(() => {
+                f.reset();
+                setMsg("Varlık kaydedildi");
+                return reload();
+              })
+              .catch((er) => setMsg(er.message));
+          }}
+        >
+          <Field label="Tür">
+            <select name="kind">
+              <option value="account">Hesap</option>
+              <option value="host">Sunucu</option>
+              <option value="ip">IP</option>
+              <option value="network">Ağ</option>
+            </select>
+          </Field>
+          <Field label="Değer">
+            <input name="value" required maxLength={255} />
+          </Field>
+          <Field label="Önem">
+            <select name="criticality" defaultValue="high">
+              {Object.entries(CRIT).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Etiket">
+            <input name="label" maxLength={100} />
+          </Field>
+          <button className="primary">Ekle</button>
+        </form>
+      )}
+      {msg && <p role="status" className="note">{msg}</p>}
+      <View data={data} error={error} retry={reload} empty={(d) => !d.length}>
+        {(d) => (
+          <table className="table compact">
+            <thead>
+              <tr>
+                <th>Tür</th>
+                <th>Değer</th>
+                <th>Önem</th>
+                <th>Etiket</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.map((a) => (
+                <tr key={a.id}>
+                  <td>{ASSET_KINDS[a.kind] ?? a.kind}</td>
+                  <td className="mono">{a.value}</td>
+                  <td>
+                    <Sev value={CRIT[a.criticality]} />
+                  </td>
+                  <td>{a.label}</td>
+                  <td>
+                    {admin && (
+                      <button className="ghost small" onClick={() => confirm.ask({ title: "Varlık silinsin mi?", body: <p className="mono">{a.value}</p>, confirm: "Sil", danger: true, run: async () => { await call("assets/" + a.id, "DELETE"); await reload(); } })}>
+                        Sil
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </View>
+    </Panel>
+  );
+}
+
+export default function Intel({ role, route }: { role: string; route: string }) {
+  const ip = route.startsWith("intel/ip/") ? decodeURIComponent(route.slice(9)) : "";
+  const mitre = useResource<Mitre>("intel/mitre", [], false);
+  const sources = useResource<Sources>("intel/sources", [], false);
+  const [imported, setImported] = useState("");
+  return (
+    <div className="page">
+      <div className="pagehead">
+        <div>
+          <small>CYBERSHIELD / INTELLIGENCE</small>
+          <h1>Tehdit istihbaratı</h1>
+        </div>
+      </div>
+      <IpLookup key={ip} initial={ip} />
+      <Indicators canEdit={role !== "Viewer"} />
+      <div className="grid g2">
+        <Panel title="MITRE ATT&CK kapsamı" tip="Kurallara elle atanmış teknikler ve bu tekniklere bağlı alarm sayıları. Sezgisel sınıflandırmadır.">
+          <View data={mitre.data} error={mitre.error} retry={mitre.reload}>
+            {(d) => (
+              <table className="table compact">
+                <thead>
+                  <tr>
+                    <th>Teknik</th>
+                    <th>Taktik</th>
+                    <th>Alarm</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.techniques.map((t) => (
+                    <tr key={t.id}>
+                      <td>
+                        <b className="mono">{t.id}</b> {t.name}
+                      </td>
+                      <td>{t.tactic}</td>
+                      <td>{t.alerts}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </View>
+        </Panel>
+        <Panel title="İstihbarat kaynakları" tip="Çekirdek uygulama ücretli API anahtarı gerektirmez. Dış servislere veri gönderilmez.">
+          <View data={sources.data} error={sources.error} retry={sources.reload}>
+            {(d) => (
+              <>
+                <ul className="health">
+                  {d.sources.map((s) => (
+                    <li key={s.name} className={s.configured ? "ok" : "off"}>
+                      <i aria-hidden />
+                      <b>{s.name}</b>
+                      <span>{s.configured ? "Yapılandırıldı" : "Yapılandırılmadı"} · {s.provenance === "verified" ? "doğrulanmış" : "sezgisel"}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="muted">Etkin göstergeler: {d.counts.map((c) => `${c.source} ${c.active}`).join(" · ") || "yok"}</p>
+                {role === "Admin" && (
+                  <>
+                    <button className="ghost" onClick={() => void call<{ imported: number }>("intel/reload", "POST").then((r) => { setImported(r.imported + " gösterge içe aktarıldı"); void sources.reload(); }).catch((e) => setImported(e.message))}>
+                      INTEL_FILE dosyasını yeniden yükle
+                    </button>
+                    {imported && <p role="status" className="note">{imported}</p>}
+                  </>
+                )}
+              </>
+            )}
+          </View>
+        </Panel>
+      </div>
+      <Assets admin={role === "Admin"} />
+    </div>
+  );
+}
+
+const ASSET_KINDS: Record<string, string> = { account: "Hesap", host: "Sunucu", ip: "IP", network: "Ağ" };
