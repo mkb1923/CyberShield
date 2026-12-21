@@ -8,6 +8,7 @@ never contact external systems. Analyst verdicts are reported as analyst
 feedback, not as verified ground truth.
 """
 
+import ipaddress
 import statistics
 from math import ceil
 from collections import defaultdict
@@ -198,6 +199,42 @@ def _related(c, col, key, since, until):
     if len(rows) > 10000:
         raise CorrelationCapacity()
     return rows
+
+
+def _norm(value):
+    try:
+        return str(ipaddress.ip_address(str(value)))
+    except ValueError:
+        return str(value)
+
+
+def _alerted(c, col, keys, since, until):
+    """Keys (as strings) that have at least one linked non-correlation alert
+    with an event in [since, until]. Keys without one cannot produce a
+    correlation, so the per-key window queries are skipped for them."""
+    found = set()
+    keys = sorted(keys, key=str)
+    if not keys:
+        return found
+    for i in range(0, len(keys), 1000):
+        found.update(
+            _norm(x)
+            for x in c.execute(
+                sa.select(col)
+                .distinct()
+                .select_from(
+                    e.join(links, links.c.raw_id == e.c.raw_id).join(
+                        alerts, alerts.c.id == links.c.alert_id
+                    )
+                )
+                .where(
+                    col.in_(keys[i : i + 1000]),
+                    e.c.occurred_at.between(since, until),
+                    alerts.c.rule.not_like("corr_%"),
+                )
+            ).scalars()
+        )
+    return found
 
 
 def _windows(c, col, key, times, span):
@@ -407,7 +444,12 @@ def run(c, rules, version, fresh, raised):
             key = getattr(event, dim)
             if key and event.occurred_at:
                 times[key].append(aware(event.occurred_at))
-        for key in sorted(times, key=str) if on - {"corr_baseline_shift"} else ():
+        keys = sorted(times, key=str) if on - {"corr_baseline_shift"} else []
+        if keys:
+            stamps = [t for k in keys for t in times[k]]
+            hot = _alerted(c, col, keys, min(stamps) - span, max(stamps) + span)
+            keys = [k for k in keys if _norm(k) in hot]
+        for key in keys:
             for anchor in _windows(c, col, key, times[key], span):
                 since = anchor - span
                 rows = _related(c, col, key, since, anchor)
