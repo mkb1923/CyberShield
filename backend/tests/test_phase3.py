@@ -113,3 +113,44 @@ def test_observed_graph_is_chronological(client):  # noqa: F811
     assert len(events) == 12 and not graph["observed_truncated"]
     assert [e["at"] for e in events] == sorted(e["at"] for e in events)
     assert all(e["detections"] for e in events)
+
+
+def test_playbook_retry_budget(client):  # noqa: F811
+    import sqlalchemy as sa
+    from tests.test_access import m
+    from tests.test_v10_governance import incident, run_needing_approval
+    from app.schema_v9 import playbook_runs as runs
+
+    login(client)
+    rid = run_needing_approval(client, incident(client))
+    for attempt in range(4):
+        with m.db.begin() as c:
+            c.execute(runs.update().where(runs.c.id == rid).values(status="failed"))
+        res = client.post(f"/api/playbooks/runs/{rid}/retry")
+        assert res.status_code == (200 if attempt < 3 else 409)
+    with m.db.connect() as c:
+        log = c.scalar(sa.select(runs.c.log).where(runs.c.id == rid))
+        assert len([x for x in log if x["result"] == "retry"]) == 3
+
+
+def test_cooldown_after_closure(client):  # noqa: F811
+    login(client)
+    enable(client, enabled=["corr_cross_source"], cooldown_minutes=60)
+    ingest(client, "linux", "\n".join(fails(12)))
+    ingest(client, "nginx", web("07"))
+
+    def hits():
+        return [a for a in alerts(client) if a["rule"] == "corr_cross_source"]
+
+    original = hits()[0]
+    res = client.patch(
+        f"/api/incidents/{original['incident']}",
+        json=dict(
+            status="closed", verdict="false_positive", note="Planned maintenance"
+        ),
+    )
+    assert res.is_success
+    ingest(client, "linux", "\n".join(fails(12, minute="07:40")))
+    assert len(hits()) == 1
+    ingest(client, "linux", "\n".join(fails(12, minute="09:00")))
+    assert len(hits()) == 2
