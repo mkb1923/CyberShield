@@ -7,6 +7,10 @@ from .schema_v3 import e
 from .util import aware
 
 
+class PressureCapacity(RuntimeError):
+    """Stop before the database bind limit. The worker records the class."""
+
+
 def peaks(rows, fresh, cfg, dim):
     """One pass over ordered events. Collapse identical observations, retain witnesses."""
     window = deque()
@@ -43,12 +47,7 @@ def peaks(rows, fresh, cfg, dim):
         duration = (at - window[0][0]).total_seconds()
         # Independent corroboration for short runs. Never classify a success
         # on a shared address as a success by another account.
-        if (
-            dim == "account"
-            and success
-            and n >= cfg.pressure_followup
-            and any(k[3][1] == ip for k in window)
-        ):
+        if dim == "account" and success and n >= cfg.pressure_followup and ip in counts:
             reason, threshold = "success_after_failures", cfg.pressure_followup
         elif (
             not success
@@ -117,7 +116,9 @@ def run(c, rules, version, events, cfg):
             )
             rows = c.execute(query).all()
             if len(rows) > 100000:
-                raise RuntimeError("pressure entity window exceeds 100000 observations")
+                raise PressureCapacity(
+                    "pressure entity window exceeds 100000 observations"
+                )
             rows = [x for x in rows if not exempt(x.src_ip)]
             peak = peaks(rows, {x.raw_id for x in batch}, cfg, dim)
             if not peak:
@@ -137,6 +138,8 @@ def run(c, rules, version, events, cfg):
                     if success:
                         ids.append(last)
                     break
+            if len(ids) > 30000:
+                raise PressureCapacity()
             details = dict(
                 reason=reason,
                 distinct_peers=peers,

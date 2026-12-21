@@ -33,6 +33,7 @@ def test_stop_isolation_and_authorization(world):
     assert analyst.put(url, json=body).status_code == 403
     assert a.put("/api/governance", json=dict(separation_of_duties=True)).is_success
     assert a.put(url, json=body).is_success
+    assert a.put("/api/governance", json=dict(separation_of_duties=False)).is_success
     assert not b.get("/api/response/settings").json()["stop"]["active"]
     assert a.put(url, json=dict(active=False, reason="Resume")).status_code == 403
 

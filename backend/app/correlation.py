@@ -168,10 +168,8 @@ def _related(c, col, key, since, until):
 
 
 def _windows(c, col, key, times, span):
-    """Evaluate the latest endpoint of each overlapping group of linked
-    events, including intermediate groups separated by a full window.
-    A group spans at most one window. Replay the first and last linked
-    observations of each alert/source to retain overlapping sequences.
+    """Replay both fresh boundaries and the first/last linked observation
+    of each alert and source within one span after a touched event.
     """
     times = sorted(set(times))
     query = (

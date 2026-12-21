@@ -592,12 +592,14 @@ def register(m):
                 raise HTTPException(409, "Durum zaten ayarlandı")
             if (
                 not data.active
-                and governance(c).separation_of_duties
-                and old.get("actor") == req.state.actor
+                and (governance(c).separation_of_duties or old.get("two_person"))
+                and old.get("actor_id") == req.state.user["id"]
             ):
                 raise HTTPException(403, "Başka bir yönetici gerekli")
             state = dict(
                 active=data.active,
+                actor_id=req.state.user["id"],
+                two_person=governance(c).separation_of_duties,
                 actor=req.state.actor,
                 at=now().isoformat(),
                 reason=data.reason,

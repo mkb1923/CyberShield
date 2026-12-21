@@ -50,7 +50,7 @@ def register(m):
             raw.extend(piece)
         try:
             cat = Catalog.model_validate_json(raw)
-            if "\x00" in str(cat.model_dump_json().replace("\\u0000", "\x00")):
+            if "\\u0000" in cat.model_dump_json():
                 raise ValueError()
         except (ValueError, ValidationError):
             raise HTTPException(422, "Invalid catalog, duplicate ID or missing parent")
