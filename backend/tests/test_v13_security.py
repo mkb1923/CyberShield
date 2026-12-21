@@ -132,7 +132,10 @@ def test_known_user_from_new_address_can_log_in(world):
     import sqlalchemy as sa
 
     first = TestClient(m.app, headers=dict(headers, **{"X-Real-IP": "198.51.100.10"}))
-    assert first.post("/api/login", json=dict(name="alice", password=pw)).status_code == 200
+    assert (
+        first.post("/api/login", json=dict(name="alice", password=pw)).status_code
+        == 200
+    )
     other = TestClient(m.app, headers=dict(headers, **{"X-Real-IP": "203.0.113.200"}))
     res = other.post("/api/login", json=dict(name="alice", password=pw))
     assert res.status_code == 200, res.text
