@@ -1,5 +1,5 @@
 import { Icon } from "./icons";
-import { ui } from "./i18n";
+import { number, ui } from "./i18n";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { Risk, STATE_LABEL } from "./api";
 
@@ -88,7 +88,7 @@ export function Stat({ label, value, hint, tone, tip }: { label: string; value: 
         {label}
         {tip && <Tip text={tip} />}
       </span>
-      <b>{value}</b>
+      <b>{typeof value==="number"?number(value):value}</b>
       {hint && <small>{hint}</small>}
     </div>
   );
@@ -99,7 +99,7 @@ export function Pager({ page, size, total, go }: { page: number; size: number; t
   return (
     <nav className="pager" aria-label={ui("Sayfalama")}>
       <span>
-        {total === 0 ? 0 : (page - 1) * size + 1}–{Math.min(total, page * size)} / {total}
+        {number(total === 0 ? 0 : (page - 1) * size + 1)}–{number(Math.min(total, page * size))} / {number(total)}
       </span>
       <button className="ghost" disabled={page <= 1} onClick={() => go(page - 1)}>
         {ui("‹ Önceki")}
@@ -166,12 +166,12 @@ export function useConfirm() {
 export function RiskBar({ risk, compact }: { risk: Risk; compact?: boolean }) {
   const cls = { critical: "crit", high: "high", medium: "med", low: "low" }[risk.category.key] || "low";
   return (
-    <div className={"riskbar " + cls} title={"Risk " + risk.score + "/100 · " + risk.category.label}>
+    <div className={"riskbar " + cls} title={"Risk " + risk.score + "/100 · " + ui(risk.category.label)}>
       <div>
         <i style={{ width: risk.score + "%" }} />
       </div>
       <b>{risk.score}</b>
-      {!compact && <span>{risk.category.label}</span>}
+      {!compact && <span>{ui(risk.category.label)}</span>}
     </div>
   );
 }
@@ -181,7 +181,7 @@ const FACTOR: Record<string, string> = {
   confidence: ui("Güven"),
   asset: ui("Varlık önemi"),
   history: ui("Geçmiş"),
-  correlation: "Korelasyon",
+  correlation: ui("Korelasyon"),
   watchlist: ui("İzleme listesi"),
   recency: ui("Güncellik"),
 };
@@ -275,7 +275,7 @@ export function Donut({ parts, label }: { parts: { label: string; value: number;
           return el;
         })}
         <text x="21" y="23" textAnchor="middle">
-          {total}
+          {number(total)}
         </text>
       </svg>
       <ul>
@@ -283,7 +283,7 @@ export function Donut({ parts, label }: { parts: { label: string; value: number;
           <li key={p.label}>
             <i className={p.cls} />
             {ui(p.label)}
-            <b>{p.value}</b>
+            <b>{number(p.value)}</b>
           </li>
         ))}
       </ul>

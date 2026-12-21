@@ -280,7 +280,7 @@ export function ApprovalInbox() {
           <ul className="inbox">
             {data.items.map((a) => (
               <li key={a.kind + a.id} className={a.expired ? "expired" : ""}>
-                <b>{t(a.kind === "playbook" ? "ap.playbook" : "ap.response")}</b> · {a.title}{a.target ? " → " + a.target : ""}
+                <b>{t(a.kind === "playbook" ? "ap.playbook" : "ap.response")}</b> · {a.kind === "response" ? ui(a.title) : a.title}{a.target ? " → " + a.target : ""}
                 {a.incident ? <> · <a href={"#incidents/" + a.incident}>#{a.incident}</a></> : null}
                 <span className="muted"> · {t("ap.by", { u: a.requested_by || "—" })}{a.expires_at ? " · " + t(a.expired ? "ap.expired" : "ap.expires", { d: short(a.expires_at) }) : ""}</span>
                 <span className="row">
@@ -353,7 +353,7 @@ function ControlRow({ c, admin, reload }: { c: CControl; admin: boolean; reload:
   return (
     <details className={"control" + (c.review_overdue ? " overdue" : "")}>
       <summary>
-        <b>{c.title}</b> <span className="mono">{[...c.iso, ...c.nist, ...c.cis, ...(c.privacy || [])].join(" · ")}</span>
+        <b>{ui(c.title)}</b> <span className="mono">{[...c.iso, ...c.nist, ...c.cis, ...(c.privacy || [])].join(" · ")}</span>
         <span className="muted"> · {t("cw.platform")}: {t(("cw.cap." + c.status) as "cw.cap.partial")} · {t("cw.org")}: {t(("cw.st." + (r?.status || "not_started")) as "cw.st.not_started")}{c.review_overdue ? " · " + t("due.overdue") : ""}</span>
       </summary>
       <p>{c.note}</p>
@@ -414,7 +414,7 @@ export function ComplianceWorkspace({ admin }: { admin: boolean }) {
   return (
     <div data-no-translate>
       <Panel title={t("cw.title")} tip={t("cw.tip")} actions={admin ? <><button className="ghost" onClick={() => get("csv")}>{ui("CSV")}</button><button className="ghost" onClick={() => get("md")}>{ui("Markdown")}</button></> : undefined}>
-        <p className="muted">{data.disclaimer}</p>
+        <p className="muted">{ui(data.disclaimer)}</p>
         {data.controls.map((c) => <ControlRow key={c.id} c={c} admin={admin} reload={reload} />)}
         <Note m={m} />
       </Panel>
@@ -447,7 +447,7 @@ export function CorrelationPanel({ admin }: { admin: boolean }) {
           }}>
             <fieldset disabled={!admin}>
               <div className="checks">
-                {cfg.data.available.map((x) => <label key={x.rule} className="check"><input type="checkbox" name={"r_" + x.rule} defaultChecked={cfg.data!.enabled.includes(x.rule)} /> {x.title}</label>)}
+                {cfg.data.available.map((x) => <label key={x.rule} className="check"><input type="checkbox" name={"r_" + x.rule} defaultChecked={cfg.data!.enabled.includes(x.rule)} /> {ui(x.title)}</label>)}
               </div>
               <div className="grid3">
                 {NUMS.map((k) => <label key={k}>{t(("corr." + k) as "corr.window_hours")}<input type="number" step={k === "baseline_factor" ? 0.5 : 1} name={k} defaultValue={cfg.data![k]} /></label>)}
@@ -466,7 +466,7 @@ export function CorrelationPanel({ admin }: { admin: boolean }) {
               <thead><tr><th>{t("corr.rule")}</th><th>{t("corr.triggers")}</th><th>{t("corr.reviewed")}</th><th>{t("corr.confirmed")}</th><th>{t("corr.fp")}</th><th>{t("corr.precision")}</th><th>{t("corr.dedup")}</th><th>{t("corr.suppressed")}</th></tr></thead>
               <tbody>
                 {quality.data.items.map((x) => (
-                  <tr key={x.rule}><td>{x.title || x.rule}</td><td>{x.triggers}</td><td>{x.reviewed}</td><td>{x.confirmed}</td><td>{x.false_positive_reports}</td><td>{x.analyst_precision == null ? "—" : Math.round(x.analyst_precision * 100) + "%"}</td><td>{x.deduplicated}</td><td>{x.suppressed}</td></tr>
+                  <tr key={x.rule}><td>{x.title ? ui(x.title) : x.rule}</td><td>{x.triggers}</td><td>{x.reviewed}</td><td>{x.confirmed}</td><td>{x.false_positive_reports}</td><td>{x.analyst_precision == null ? "—" : Math.round(x.analyst_precision * 100) + "%"}</td><td>{x.deduplicated}</td><td>{x.suppressed}</td></tr>
                 ))}
               </tbody>
             </table>
@@ -505,7 +505,7 @@ export function ConnectorCatalog() {
         <div className="tablewrap">
           <table>
             <thead><tr><th>{t("con.kind")}</th><th>{t("con.name")}</th><th>{t("con.format")}</th><th>{t("con.sample")}</th></tr></thead>
-            <tbody>{data.items.map((c) => <tr key={c.kind}><td className="mono">{c.kind}</td><td>{c.title}</td><td>{c.format || t("con.builtin")}</td><td className="mono">{c.sample || "—"}</td></tr>)}</tbody>
+            <tbody>{data.items.map((c) => <tr key={c.kind}><td className="mono">{c.kind}</td><td>{ui(c.title)}</td><td>{c.format ? ui(c.format) : t("con.builtin")}</td><td className="mono">{c.sample || "—"}</td></tr>)}</tbody>
           </table>
         </div>
         <small>{t("con.limits", { b: data.limits.body_bytes, l: data.limits.lines, s: data.limits.max_skew_seconds })} · {t(data.signature.required ? "con.sig.req" : "con.sig.opt", { w: data.signature.window_seconds })}</small>
@@ -541,7 +541,7 @@ export function AuditVerifications() {
   return (
     <div data-no-translate>
       <Panel title={t("av.title")} tip={t("av.tip")} actions={<button className="ghost" onClick={() => void call("audit/verifications", "POST").then(() => { setM({ ok: t("av.done") }); reload(); }, (e) => setM({ err: message(e) }))}>{t("av.now")}</button>}>
-        {data.warnings.map((w) => <p key={w} className="warn">{w}</p>)}
+        {data.warnings.map((w) => <p key={w} className="warn">{ui(w)}</p>)}
         {!data.items.length ? <Empty>{t("av.none")}</Empty> : (
           <ul>
             {data.items.slice(0, 15).map((v) => (

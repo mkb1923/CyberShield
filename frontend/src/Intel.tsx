@@ -16,7 +16,7 @@ type IpContext = {
   history: { events: number; first: string | null; last: string | null; alerts: { id: number; title: string; severity: string; status: string; occurred_at: string }[] };
 };
 
-const CRIT: Record<string, string> = { critical: "Kritik", high: "Yüksek", medium: "Orta", low: "Düşük" };
+const CRIT: Record<string, string> = { critical: ui("Kritik"), high: ui("Yüksek"), medium: ui("Orta"), low: ui("Düşük") };
 
 function IpLookup({ initial }: { initial: string }) {
   const [ip, setIp] = useState(initial);
@@ -349,7 +349,7 @@ export default function Intel({ role, route }: { role: string; route: string }) 
                   {d.sources.map((s) => (
                     <li key={s.name} className={s.configured ? "ok" : "off"}>
                       <i aria-hidden />
-                      <b>{s.name}</b>
+                      <b>{ui(s.name)}</b>
                       <span>{s.configured ? ui("Yapılandırıldı") : ui("Yapılandırılmadı")} · {s.provenance === "verified" ? ui("doğrulanmış") : "sezgisel"}</span>
                     </li>
                   ))}

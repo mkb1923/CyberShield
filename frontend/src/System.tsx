@@ -26,7 +26,7 @@ export default function System() {
         {(d) => (
           <>
             <div className="stats">
-              <Stat label={ui("Genel durum")} value={d.status === "ok" ? "Sağlıklı" : d.status === "degraded" ? ui("Kısıtlı") : ui("Erişilemiyor")} tone={d.status === "ok" ? "okay" : "crit"} hint={ui("Sürüm ") + d.version + ui(" · çalışma ") + Math.round(d.uptime_seconds / 60) + ui(" dk")} />
+              <Stat label={ui("Genel durum")} value={d.status === "ok" ? ui("Sağlıklı") : d.status === "degraded" ? ui("Kısıtlı") : ui("Erişilemiyor")} tone={d.status === "ok" ? "okay" : "crit"} hint={ui("Sürüm ") + d.version + ui(" · çalışma ") + Math.round(d.uptime_seconds / 60) + ui(" dk")} />
               <Stat label={ui("İstek / dk")} value={d.requests.per_minute} hint={"Son " + d.requests.window_seconds / 60 + " dk · " + d.requests.requests + " istek"} tip={ui("Bu API sürecinin bellek içi ölçümü.")} />
               <Stat label={ui("p95 gecikme")} value={d.requests.p95_ms === null ? "—" : d.requests.p95_ms + " ms"} hint={"p50 " + (d.requests.p50_ms ?? "—") + " · p99 " + (d.requests.p99_ms ?? "—") + " ms"} />
               <Stat label={ui("5xx hata oranı")} value={(d.requests.error_rate * 100).toFixed(2) + "%"} tone={d.requests.errors_5xx ? "crit" : ""} hint={d.requests.client_errors + ui(" istemci hatası (4xx)")} />

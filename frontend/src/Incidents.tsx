@@ -45,13 +45,13 @@ const KIND: Record<string, string> = {
   detection: ui("Tespit"),
   status: ui("Durum"),
   reopened: ui("Yeniden açma"),
-  owner: "Atama",
+  owner: ui("Atama"),
   note: ui("Not"),
   severity: ui("Önem"),
   resolution: ui("Çözüm"),
   verdict: ui("Değerlendirme"),
   evidence: ui("Kanıt"),
-  correlation: "Korelasyon",
+  correlation: ui("Korelasyon"),
   response: ui("Yanıt"),
   created: ui("Oluşturma"),
   update: ui("Güncelleme"),
@@ -133,7 +133,7 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
                   <div className="row">
                     <Sev value={inc.severity} />
                     <State value={inc.status} />
-                    <span className="muted">{ui("Sorumlu:")} {inc.owner || "Atanmamış"}</span>
+                    <span className="muted">{ui("Sorumlu:")} {inc.owner || ui("Atanmamış")}</span>
                     {inc.verdict && <span className="tag">{VERDICT_LABEL[inc.verdict]}</span>}
                   </div>
                 </div>
@@ -160,7 +160,7 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
                     ))}
                   </select>
                   <select aria-label={ui("Önem derecesi")} value={inc.severity_override || ""} onChange={(e) => void patch({ severity: e.target.value, note: ui("Önem derecesi elle değiştirildi") }).catch((er) => setMsg(er.message))} title={ui("Boş bırakılırsa bağlı alarmların en yüksek önemi kullanılır")}>
-                    <option value="">{ui("Önem: otomatik (")}{inc.severity})</option>
+                    <option value="">{ui("Önem: otomatik (")}{ui(inc.severity)})</option>
                     {SEVERITIES.map((s) => (
                       <option key={s} value={s}>
                         {ui("Önem:")} {ui(s)}
@@ -180,7 +180,7 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
               </nav>
               {tab === "Özet" && (
                 <div className="stack">
-                  <Panel title={ui("Risk değerlendirmesi") + (d.risk.alert ? " · alarm #" + d.risk.alert : "")} tip={ui("Vakadaki en yüksek riskli alarmın bağlamsal risk puanı ve her bileşenin açıklaması. Liste görünümündeki risk, güncellik düşüşü uygulanmamış kayıtlı en yüksek puandır.")}>
+                  <Panel title={ui("Risk değerlendirmesi") + (d.risk.alert ? " · " + ui("Alarm") + " #" + d.risk.alert : "")} tip={ui("Vakadaki en yüksek riskli alarmın bağlamsal risk puanı ve her bileşenin açıklaması. Liste görünümündeki risk, güncellik düşüşü uygulanmamış kayıtlı en yüksek puandır.")}>
                     <RiskBreakdown risk={d.risk} />
                   </Panel>
                   <Panel title={ui("Neden tespit edildi")}>
@@ -444,7 +444,7 @@ export function RequestAction({ incident, groups, done }: { incident?: number; g
           const data = Object.fromEntries(new FormData(e.currentTarget));
           void call<{ id: number }>("response/actions", "POST", { ...data, incident })
             .then((r) => {
-              setMsg("Eylem #" + r.id + " kaydedildi");
+              setMsg(ui("Eylem")+" #" + r.id + " "+ui("kaydedildi"));
               done();
             })
             .catch((er) => setMsg(er.message));

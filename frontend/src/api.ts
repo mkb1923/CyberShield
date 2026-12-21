@@ -191,13 +191,13 @@ export const VERDICT_LABEL: Record<string, string> = {
   true_positive: ui("Gerçek pozitif"),
   false_positive: ui("Yanlış pozitif"),
   benign: ui("Zararsız"),
-  undetermined: "Belirsiz",
+  undetermined: ui("Belirsiz"),
 };
 export const ACTION_STATE: Record<string, string> = {
   simulated: ui("Simüle (dry-run)"),
   pending_approval: ui("Onay bekliyor"),
   executed: ui("Uygulandı"),
-  rejected: "Reddedildi",
+  rejected: ui("Reddedildi"),
   rolled_back: ui("Geri alındı"),
   blocked: ui("Koruma engelledi"),
   failed: ui("Başarısız"),

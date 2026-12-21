@@ -190,7 +190,7 @@ function AlertRow({ a }: { a: Alert }) {
           <Sev value={a.severity} score={a.score} />
         </td>
         <td>
-          <b>{ui(a.title)}</b>
+          <button className="detail-toggle" aria-expanded={open}>{ui(a.title)}</button>
           <br />
           <small className="muted">{a.details?.explanation}</small>
         </td>

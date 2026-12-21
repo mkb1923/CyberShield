@@ -1,4 +1,4 @@
-import { ui, locale as languageTag } from "./i18n";
+import { roleName, ui, locale as languageTag } from "./i18n";
 /* V9 screens: organizations, assets, threat hunting, detection rules,
    playbooks, incident workspace, log sources and notification settings.
    Every figure shown here comes from the API; nothing is generated client-side. */
@@ -51,7 +51,7 @@ export function OrgSwitch() {
         {data.items.map((o) => (
           <option key={o.id} value={o.id}>
             {o.name}
-            {o.demo ? " · DEMO" : ""} ({o.role})
+            {o.demo ? " · DEMO" : ""} ({roleName(o.role)})
           </option>
         ))}
       </select>
@@ -97,10 +97,10 @@ type Asset = {
   environment: string; tags: string[] | null; criticality: string; label: string | null; demo?: boolean;
   last_seen: string | null; events_7d: number; alerts: number; open_incidents: number; risk: number; status: string;
 };
-const STATUS: Record<string, [string, string]> = { at_risk: ["Riskte", "crit"], watch: ["İzleniyor", "high"], healthy: ["Sağlıklı", "low"], unknown: ["Veri yok", ""] };
+const STATUS: Record<string, [string, string]> = { at_risk: [ui("Riskte"), "crit"], watch: [ui("İzleniyor"), "high"], healthy: [ui("Sağlıklı"), "low"], unknown: [ui("Veri yok"), ""] };
 const CATS = ["server", "workstation", "network", "webapp", "database", "cloud", "identity", "custom"];
 const CAT_LABEL: Record<string, string> = { server: ui("Sunucu"), workstation: ui("İş istasyonu"), network: ui("Ağ"), webapp: ui("Web uygulaması"), database: ui("Veritabanı"), cloud: "Bulut", identity: ui("Kimlik"), custom: ui("Diğer") };
-const CRIT: Record<string, string> = { critical: "Kritik", high: "Yüksek", medium: "Orta", low: "Düşük" };
+const CRIT: Record<string, string> = { critical: ui("Kritik"), high: ui("Yüksek"), medium: ui("Orta"), low: ui("Düşük") };
 
 function AssetForm({ asset, done }: { asset?: Asset; done: () => void }) {
   const [error, setError] = useState("");
@@ -522,8 +522,8 @@ export function Rules({ admin }: { admin: boolean }) {
                   const s = statFor(b.key);
                   const off = policy.data?.config.disabled?.includes(b.key);
                   return (
-                    <tr key={b.key}><td>{b.title} <small className="muted mono">{b.key}</small></td><td>{b.category}</td><td>{s?.alerts ?? 0}</td><td>{s ? s.confidence : "—"}</td><td>{s?.closed ?? 0}</td><td>{s ? s.true_positive + " / " + s.false_positive : "—"}</td><td>{s?.precision != null ? Math.round(s.precision * 100) + "%" : "—"}</td><td>{s?.suppressed ?? 0}</td>
-                      <td>{admin ? <button className="ghost" onClick={() => void toggleBuiltin(b.key)}>{off ? ui("Devre dışı · etkinleştir") : "Etkin · kapat"}</button> : off ? ui("Devre dışı") : ui("Etkin")}</td></tr>
+                    <tr key={b.key}><td>{ui(b.title)} <small className="muted mono">{b.key}</small></td><td>{b.category}</td><td>{s?.alerts ?? 0}</td><td>{s ? s.confidence : "—"}</td><td>{s?.closed ?? 0}</td><td>{s ? s.true_positive + " / " + s.false_positive : "—"}</td><td>{s?.precision != null ? Math.round(s.precision * 100) + "%" : "—"}</td><td>{s?.suppressed ?? 0}</td>
+                      <td>{admin ? <button className="ghost" onClick={() => void toggleBuiltin(b.key)}>{off ? ui("Devre dışı · etkinleştir") : ui("Etkin · kapat")}</button> : off ? ui("Devre dışı") : ui("Etkin")}</td></tr>
                   );
                 })}</tbody></table>
             )}
@@ -597,7 +597,7 @@ function PlaybookEditor({ initial, done }: { initial?: Playbook; done: () => voi
 }
 type Run = { id: number; playbook: number; name: string; incident: number; status: string; dry_run: boolean; position: number; log: { step: number; title: string; result: string; detail?: string; at: string }[]; started_by: string; started_at: string; finished_at: string | null };
 const RUN_STATE: Record<string, string> = { running: ui("Çalışıyor"), waiting_approval: ui("Onay bekliyor"), completed: ui("Tamamlandı"), failed: ui("Başarısız"), cancelled: ui("İptal edildi") };
-const STEP: Record<string, string> = { task: ui("Görev"), note: ui("Not"), notify: "Bildirim", escalate: ui("Yükseltme"), response: ui("Yanıt eylemi"), approval: "Onay" };
+const STEP: Record<string, string> = { task: ui("Görev"), note: ui("Not"), notify: ui("Bildirim"), escalate: ui("Yükseltme"), response: ui("Yanıt eylemi"), approval: "Onay" };
 
 function RunLog({ run }: { run: Run }) {
   return <ol className="runlog">{run.log.map((l, i) => <li key={i}><b>{l.title}</b> · {l.result}{l.detail ? " · " + l.detail : ""} <small className="muted">{short(l.at)}</small></li>)}</ol>;
@@ -772,7 +772,7 @@ export function IncidentWorkspace({ id, canEdit, changed }: { id: number; canEdi
 /* ---------- Log sources ---------- */
 
 type Source = { id: number; name: string; kind: string; description: string | null; last_seen: string | null; events: number; failures: number; disabled: boolean; health: string; active_keys: number; failed_batches: number };
-const HEALTH: Record<string, [string, string]> = { ok: ["Sağlıklı", "low"], stale: ["Sessiz", "high"], waiting: ["Veri bekleniyor", ""], disabled: ["Devre dışı", "crit"] };
+const HEALTH: Record<string, [string, string]> = { ok: [ui("Sağlıklı"), "low"], stale: [ui("Sessiz"), "high"], waiting: [ui("Veri bekleniyor"), ""], disabled: ["Devre dışı", "crit"] };
 
 export function Sources({ admin }: { admin: boolean }) {
   const { data, error, reload } = useResource<Source[]>("sources");
@@ -888,7 +888,7 @@ export function NotificationSettings({ admin }: { admin: boolean }) {
 /* ---------- Compliance mapping ---------- */
 
 type Control = { id: string; title: string; iso: string[]; nist: string[]; cis: string[]; status: string; note: string };
-const CSTATE: Record<string, [string, string]> = { implemented: ["Karşılanıyor", "low"], partial: ["Kısmi", "high"], missing: ["Eksik", "crit"] };
+const CSTATE: Record<string, [string, string]> = { implemented: [ui("Karşılanıyor"), "ok"], partial: [ui("Kısmi"), "high"], missing: [ui("Eksik"), "crit"] };
 
 export function Compliance() {
   const { data, error, reload } = useResource<{ disclaimer: string; summary: Record<string, number>; evidence: Record<string, number | null>; controls: Control[] }>("compliance", [], false);
@@ -897,13 +897,13 @@ export function Compliance() {
       <View data={data} error={error} retry={reload}>
         {(d) => (
           <div className="stack">
-            <p className="muted">{d.disclaimer}</p>
+            <p className="muted">{ui(d.disclaimer)}</p>
             <p>
               {Object.entries(d.summary).map(([k, v]) => <span key={k} className={"tag " + CSTATE[k][1]}>{CSTATE[k][0]}: {v}</span>)}{" "}
               <small className="muted">{ui("Kanıt: son 24 sa")} {d.evidence.events_24h} {ui("olay ·")} {d.evidence.sources} {ui("kaynak ·")} {d.evidence.custom_rules} {ui("özel kural · 30 günde")} {d.evidence.audit_records_30d} {ui("denetim kaydı · log saklama")} {d.evidence.retention_days} {ui("gün · denetim saklama")} {d.evidence.audit_days} {ui("gün")}</small>
             </p>
             <table className="table compact"><thead><tr><th>{ui("Alan")}</th><th>{ui("ISO/IEC 27001")}</th><th>{ui("NIST CSF 2.0")}</th><th>{ui("CIS v8")}</th><th>{ui("Durum")}</th><th>{ui("Açıklama")}</th></tr></thead>
-              <tbody>{d.controls.map((c) => <tr key={c.id}><td>{c.title}</td><td>{c.iso.join(", ")}</td><td>{c.nist.join(", ")}</td><td>{c.cis.join(", ")}</td><td><span className={"tag " + CSTATE[c.status][1]}>{CSTATE[c.status][0]}</span></td><td>{c.note}</td></tr>)}</tbody></table>
+              <tbody>{d.controls.map((c) => <tr key={c.id}><td>{ui(c.title)}</td><td>{c.iso.join(", ")}</td><td>{c.nist.join(", ")}</td><td>{c.cis.join(", ")}</td><td><span className={"tag " + CSTATE[c.status][1]}>{CSTATE[c.status][0]}</span></td><td>{ui(c.note)}</td></tr>)}</tbody></table>
           </div>
         )}
       </View>

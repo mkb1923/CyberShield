@@ -116,3 +116,20 @@ button,.button{font-weight:600}
 .skeleton{display:block;height:12px;width:35%;background:var(--line);border-radius:3px}
 @media(max-width:1200px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics .stat{padding:10px 12px}.metrics .stat b{font-size:22px}.overview .fresh{width:100%}}
+th{text-align:start}
+.filters{grid-template-columns:minmax(0,2fr) repeat(auto-fit,minmax(150px,1fr))}
+.filters :is(input,select){width:100%;min-width:0}
+@media(max-width:1000px){
+ .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .filters>:first-child{grid-column:1/-1}
+}
+@media(max-width:550px){
+ .filters{grid-template-columns:minmax(0,1fr)}
+ .filters select{width:100%}
+ .drawer{min-width:0}
+ .pager{flex-wrap:wrap}
+}
+.detail-toggle{padding:0;border:0;background:transparent;color:var(--text);text-align:start;font-weight:650}
+.detail-toggle:hover{color:var(--accent);background:transparent;text-decoration:underline}
+[dir=rtl] .jump a[aria-current]{border-inline-start:2px solid var(--accent)}
+[dir=rtl] .chart figcaption{direction:ltr}

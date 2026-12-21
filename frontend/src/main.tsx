@@ -1,4 +1,4 @@
-import { notification, ui, locale as languageTag } from "./i18n";
+import { roleName, notification, ui, locale as languageTag } from "./i18n";
 import { useState, useEffect, FormEvent, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -53,11 +53,13 @@ type Notice = { id: number; incident: number; message: string; seen: string | nu
 function Bell() {
   const [data, setData] = useState<{ items: Notice[]; unread: number }>();
   const [open, setOpen] = useState(false);
+  const [failed,setFailed] = useState(false);
   async function load() {
+    setFailed(false);
     try {
       setData(await call("notifications"));
     } catch {
-      /* the header stays usable when notifications fail */
+      setFailed(true);
     }
   }
   useEffect(() => {
@@ -72,7 +74,7 @@ function Bell() {
       </button>
       {open && (
         <div className="popover" role="dialog" aria-label={ui("Bildirimler")}>
-          {!data?.items.length ? (
+          {failed ? <div role="alert">{ui("Bildirimler yüklenemedi")} <button onClick={load}>{ui("Yeniden dene")}</button></div> : !data ? <p>{ui("Yükleniyor…")}</p> : !data.items.length ? (
             <p className="muted">{ui("Bildirim yok.")}</p>
           ) : (
             <>
@@ -150,7 +152,7 @@ function Shell({ user, route, children, logout, busy }: { user: User; route: str
           ))}
         </nav>
         <div className="profile"><span className="avatar">{user.name.slice(0,2).toUpperCase()}</span>
-        <div><bdi>{user.name}</bdi><small>{ui(({Admin:"Yönetici",Analyst:"Analist",Viewer:"İzleyici"})[user.role] || user.role)}</small></div></div>
+        <div><bdi>{user.name}</bdi><small>{roleName(user.role)}</small></div></div>
       </aside>
       <div className="mainwrap" inert={open}>
       <header className="top">
@@ -427,7 +429,7 @@ function App() {
         </h1>
         {user.role !== "Admin" ? (
           <section>
-            {ui("Oturum açık ·")} {user.name} · {user.role}
+            {ui("Oturum açık ·")} {user.name} · {roleName(user.role)}
             <p>{ui("Logları ve olayları Logs & Events ekranından inceleyebilirsiniz.")}</p>
             {status}
             <NotificationSettings admin={false} />
@@ -473,7 +475,7 @@ function App() {
                       <thead>
                         <tr>
                           {["Hesap", "Rol", "Durum", "İşlem"].map((x) => (
-                            <th key={x}>{x}</th>
+                            <th key={x}>{ui(x)}</th>
                           ))}
                         </tr>
                       </thead>
@@ -481,7 +483,7 @@ function App() {
                         {users.map((u) => (
                           <tr key={u.id}>
                             <td>{u.name}</td>
-                            <td>{u.role}</td>
+                            <td>{roleName(u.role)}</td>
                             <td>
                               <span className={u.active ? "ok" : ""}>
                                 {u.active ? "● " + ui("Aktif hesap") : ui("Kapalı")}
@@ -519,7 +521,7 @@ function App() {
                       {ui("Rol")}
                       <select name="role" defaultValue={edit?.role || "Viewer"}>
                         {["Viewer", "Analyst", "Admin"].map((x) => (
-                          <option key={x}>{x}</option>
+                          <option key={x} value={x}>{roleName(x)}</option>
                         ))}
                       </select>
                     </label>
@@ -592,7 +594,7 @@ function App() {
                 <h2>{ui("Denetim kayıtları")}</h2>
                 <AuditTools<Entry> onResults={setLogs} />
                 {!logs.length ? (
-                  "Kayıt yok"
+                  ui("Kayıt yok")
                 ) : (
                   <table>
                     <thead>
@@ -605,7 +607,7 @@ function App() {
                           "IP",
                           "HTTP",
                         ].map((x) => (
-                          <th key={x}>{x}</th>
+                          <th key={x}>{ui(x)}</th>
                         ))}
                       </tr>
                     </thead>

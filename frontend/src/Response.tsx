@@ -33,12 +33,12 @@ function Policies({ admin }: { admin: boolean }) {
                 <tr key={p.id}>
                   <td>{p.name}</td>
                   <td>
-                    {p.title} {p.disruptive && <span className="tag a-pending_approval" title={ui("Admin onayı gerekir")}>{ui("Onaylı")}</span>}
+                    {ui(p.title)} {p.disruptive && <span className="tag a-pending_approval" title={ui("Admin onayı gerekir")}>{ui("Onaylı")}</span>}
                   </td>
                   {admin ? (
                     <>
                       <td>
-                        <select form={"p" + p.id} name="min_severity" defaultValue={p.min_severity} aria-label={ui("En az önem")}>
+                        <select form={"p" + p.id} name="min_severity" defaultValue={ui(p.min_severity)} aria-label={ui("En az önem")}>
                           {SEVERITIES.map((s) => (
                             <option key={s} value={s}>{ui(s)}</option>
                           ))}
@@ -66,7 +66,7 @@ function Policies({ admin }: { admin: boolean }) {
                               rules: String(f.get("rules") || "").split(/[\s,]+/).filter(Boolean),
                             })
                               .then(() => {
-                                setMsg(p.name + " kaydedildi");
+                                setMsg(p.name + " " + ui("kaydedildi"));
                                 return reload();
                               })
                               .catch((er) => setMsg(er.message));
@@ -78,10 +78,10 @@ function Policies({ admin }: { admin: boolean }) {
                     </>
                   ) : (
                     <>
-                      <td>{p.min_severity}</td>
+                      <td>{ui(p.min_severity)}</td>
                       <td>{p.min_confidence}</td>
-                      <td>{p.rules.join(", ") || "tümü"}</td>
-                      <td>{p.enabled ? "Evet" : ui("Hayır")}</td>
+                      <td>{p.rules.join(", ") || ui("tümü")}</td>
+                      <td>{p.enabled ? ui("Evet") : ui("Hayır")}</td>
                     </>
                   )}
                 </tr>
@@ -170,7 +170,7 @@ export default function ResponseCenter({ role }: { role: string }) {
     const text = { approve: ui("Onayla"), reject: ui("Reddet"), rollback: ui("Geri al") }[verb];
     let reason = "";
     confirm.ask({
-      title: `${a.title} · ${text}?`,
+      title: `${ui(a.title)} · ${text}?`,
       danger: verb !== "reject",
       confirm: text,
       body: (
@@ -243,7 +243,7 @@ export default function ResponseCenter({ role }: { role: string }) {
                     <tr key={a.id}>
                       <td>{a.id}</td>
                       <td>
-                        {a.title}
+                        {ui(a.title)}
                         <br />
                         <small className="muted">{a.reason}</small>
                       </td>
