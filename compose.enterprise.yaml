@@ -1,0 +1,11 @@
+services:
+  api:
+    environment:
+      CS_OIDC_FILE: /run/secrets/oidc
+      CS_AUDIT_SIGNING_KEY: /run/secrets/audit_signing_key
+    secrets: [oidc, audit_signing_key]
+secrets:
+  oidc:
+    file: ${CS_OIDC_FILE:?set CS_OIDC_FILE to the provider JSON path}
+  audit_signing_key:
+    file: ${CS_AUDIT_SIGNING_KEY:?set CS_AUDIT_SIGNING_KEY to the Ed25519 PEM path}

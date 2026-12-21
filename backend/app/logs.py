@@ -1,36 +1,100 @@
+import os
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from typing import Literal
 from uuid import uuid4
 from hashlib import sha256
 from ipaddress import ip_address
+import re
 import secrets
 import sqlalchemy as sa
 from fastapi import Request, HTTPException, Query
 from starlette.concurrency import run_in_threadpool
-from .schema_v3 import b, r, e, keys
+from .db import insert_rows
+from .schema_v3 import b, r, e
+from .schema_v9 import keys as keys9
+from .tenancy import ORG
 
-Kind = Literal["linux", "windows", "nginx", "json"]
+QUEUE_LIMIT = int(os.getenv("CS_QUEUE_LIMIT", "1000"))  # batches per org
 
-
-def reject_record(status, reason, detail):
-    raise HTTPException(status, detail, headers={"X-Ingest-Rejection": reason})
+Kind = Literal[
+    "linux",
+    "windows",
+    "nginx",
+    "json",
+    "syslog",
+    "csv",
+    "apache",
+    "auditd",
+    "firewall",
+    "vpn",
+    "cloudtrail",
+    "gcp_audit",
+    "app_auth",
+]
+CSV_FIELDS = (
+    "timestamp",
+    "occurred_at",
+    "action",
+    "outcome",
+    "src_ip",
+    "ip",
+    "account",
+    "host",
+)
 
 
 def authorize(c, req):
     token = req.headers["authorization"].removeprefix("Bearer ")
     digest = sha256(token.encode()).hexdigest()
-    kind = c.scalar(
-        sa.select(keys.c.kind).where(
-            keys.c.digest == digest,
-            keys.c.revoked.is_(None),
-            keys.c.expires > datetime.now(timezone.utc),
+    from .schema_v9 import keys as keys9, log_sources
+    from .tenancy import use
+
+    row = c.execute(
+        sa.select(keys9.c.kind, keys9.c.org_id, keys9.c.source).where(
+            keys9.c.digest == digest,
+            keys9.c.revoked.is_(None),
+            keys9.c.expires > datetime.now(timezone.utc),
         )
-    )
-    if not kind:
+    ).first()
+    if not row:
         return 401
-    req.state.kind = kind
+    if row.source:
+        use(c, row.org_id)
+        if c.scalar(
+            sa.select(log_sources.c.disabled).where(log_sources.c.id == row.source)
+        ):
+            return 403
+    req.state.kind = row.kind
+    req.state.org = row.org_id
+    req.state.source = row.source
     req.state.actor = "key:" + digest[:12]
+    req.state.key_digest = digest
+
+
+def csv_to_json(lines):
+    """CSV import: the header names the columns; rows become JSON events."""
+    import csv as _csv
+    import json as _json
+
+    reader = _csv.DictReader(lines)
+    if not reader.fieldnames or not {"action"} <= {
+        f.strip().lower() for f in reader.fieldnames
+    }:
+        raise HTTPException(
+            422, "CSV başlığında en az 'action' ve 'timestamp' sütunları olmalı"
+        )
+    out = []
+    for row in reader:
+        clean = {
+            (k or "").strip().lower()[:60]: (v or "").strip()[:2000]
+            for k, v in row.items()
+            if k and v not in (None, "")
+        }
+        out.append(_json.dumps(clean, ensure_ascii=False))
+    if not out:
+        raise HTTPException(422, "CSV satırı yok")
+    return out
 
 
 def register(m):
@@ -41,10 +105,12 @@ def register(m):
         with m.db.begin() as c:
             m.lock_admin(c, req)
             c.execute(
-                keys.insert().values(
+                keys9.insert().values(
                     digest=digest,
                     kind=kind,
                     expires=datetime.now(timezone.utc) + timedelta(days=30),
+                    org_id=ORG.get(),
+                    created_by=req.state.actor,
                 )
             )
             req.state.target = digest
@@ -57,8 +123,8 @@ def register(m):
         with m.db.begin() as c:
             m.lock_admin(c, req)
             if not c.execute(
-                keys.update()
-                .where(keys.c.digest == key_id)
+                keys9.update()
+                .where(keys9.c.digest == key_id, keys9.c.org_id == ORG.get())
                 .values(revoked=datetime.now(timezone.utc))
             ).rowcount:
                 raise HTTPException(404, "Anahtar bulunamadı")
@@ -67,12 +133,36 @@ def register(m):
         req.state.logged = True
         return {"ok": True}
 
-    def save(req, kind, zone, reference, lines):
+    def save(req, kind, zone, reference, lines, key=None):
+        from .schema_v9 import batches, log_sources
+
         now = datetime.now(timezone.utc)
         uid = str(uuid4())
+        if key:
+            with m.db.connect() as c:
+                old = c.execute(
+                    sa.select(batches.c.id, batches.c.total).where(
+                        batches.c.idempotency == key
+                    )
+                ).first()
+            if old:
+                req.state.target = old.id + " (tekrar)"
+                return dict(id=old.id, total=old.total, duplicate=True)
         with m.db.begin() as c:
+            # Backpressure: bound the organization's unprocessed backlog.
+            backlog = c.scalar(
+                sa.select(sa.func.count()).where(
+                    batches.c.state.in_(("queued", "processing"))
+                )
+            )
+            if backlog >= QUEUE_LIMIT:
+                raise HTTPException(
+                    503,
+                    "Kuyruk dolu; lütfen daha sonra yeniden deneyin",
+                    headers={"Retry-After": "30"},
+                )
             c.execute(
-                b.insert().values(
+                batches.insert().values(
                     id=uid,
                     kind=kind,
                     zone=zone,
@@ -80,9 +170,21 @@ def register(m):
                     received=now,
                     total=len(lines),
                     due=now,
+                    idempotency=key,
+                    errors=0,
+                    state="queued",
+                    attempts=0,
+                    source=getattr(req.state, "source", None),
                 )
             )
-            c.execute(
+            if getattr(req.state, "source", None):
+                c.execute(
+                    log_sources.update()
+                    .where(log_sources.c.id == req.state.source)
+                    .values(last_seen=now, events=log_sources.c.events + len(lines))
+                )
+            insert_rows(
+                c,
                 r.insert(),
                 [dict(batch=uid, line=i, raw=line) for i, line in enumerate(lines, 1)],
             )
@@ -90,6 +192,8 @@ def register(m):
             m.record(c, req, 202)
         req.state.logged = True
         return dict(id=uid, total=len(lines))
+
+    m.save_batch = save
 
     @m.app.post("/api/ingest", status_code=202)
     async def ingest(
@@ -109,19 +213,35 @@ def register(m):
                     raise HTTPException(413, "En fazla 1 MiB")
                 body.extend(chunk)
             lines = body.decode("utf-8-sig").splitlines()
-        except UnicodeDecodeError:
-            reject_record(422, "invalid_utf8", "İçerik UTF-8 değil")
+            if not lines or "\x00" in "".join(lines):
+                raise ValueError
+            if len(lines) > 5000 or any(len(x) > 65536 for x in lines):
+                raise HTTPException(
+                    413, "En fazla 5000 satır ve satır başına 65536 karakter"
+                )
         except (ValueError, ZoneInfoNotFoundError, OverflowError):
-            raise HTTPException(422, "Tarih veya saat dilimi geçersiz")
-        if len(lines) > 5000:
-            raise HTTPException(413, "En fazla 5000 satır")
-        if not lines or any(not line.strip() for line in lines):
-            reject_record(422, "empty_line", "Boş satır")
-        if any("\x00" in line for line in lines):
-            reject_record(422, "null_byte", "NUL karakteri geçersiz")
-        if any(len(line) > 65536 for line in lines):
-            reject_record(413, "line_too_long", "Satır başına en fazla 65536 karakter")
-        return await run_in_threadpool(save, req, kind, zone, reference, lines)
+            raise HTTPException(422, "UTF-8 içerik, tarih veya saat dilimi geçersiz")
+        from .connectors import verify_signature
+
+        verify_signature(req, bytes(body), m.cache)
+        if kind == "csv":
+            lines = csv_to_json(lines)
+            kind = "json"
+        key = req.headers.get("idempotency-key") or None
+        if key and not re.fullmatch(r"[A-Za-z0-9._:-]{8,100}", key):
+            raise HTTPException(422, "Geçersiz Idempotency-Key")
+        try:
+            return await run_in_threadpool(save, req, kind, zone, reference, lines, key)
+        except sa.exc.IntegrityError as exc:
+            # Only retry a confirmed idempotency race, never unrelated failures.
+            diag = getattr(exc.orig, "diag", None)
+            if (
+                not key
+                or getattr(diag, "constraint_name", None)
+                != "ux_batches_org_idempotency"
+            ):
+                raise
+            return await run_in_threadpool(save, req, kind, zone, reference, lines, key)
 
     @m.app.get("/api/logs")
     def logs(
@@ -167,7 +287,7 @@ def register(m):
                 dict(
                     parsed=e.c.raw_id.is_not(None),
                     error=r.c.error.is_not(None),
-                    pending=b.c.state == "queued",
+                    pending=b.c.state.in_(("queued", "processing")),
                     failed=b.c.state == "failed",
                 )[status]
             )

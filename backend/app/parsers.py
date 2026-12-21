@@ -1,4 +1,5 @@
 import json
+from . import connectors
 import re
 from datetime import datetime, timezone
 from ipaddress import ip_address
@@ -34,11 +35,36 @@ def linux_time(stamp, zone, ref):
     return min(candidates, key=lambda d: abs(d - ref)).replace(tzinfo=None)
 
 
+SYSLOG_5424 = re.compile(
+    r"<\d{1,3}>1 (\S+) (\S+) (\S+) \S+ \S+ (?:-|(?:\[[^]]*\])+) ?(.*)"
+)
+SYSLOG_3164 = re.compile(r"<\d{1,3}>(.*)")
+
+
+def from_syslog(line):
+    """Turn RFC 5424 / RFC 3164 syslog into the Linux auth log layout."""
+    if m := SYSLOG_5424.fullmatch(line):
+        stamp, host, app, msg = m.groups()
+        return f"{stamp} {host} {app}: {msg.removeprefix(chr(0xFEFF))}"
+    if m := SYSLOG_3164.fullmatch(line):
+        return m[1]
+    return line
+
+
 def parse(kind, line, zone, ref):
+    if kind == "syslog":
+        kind, line = "linux", from_syslog(line)
+    elif kind == "apache":
+        kind = "nginx"  # combined log format
     ip = account = host = None
     outcome = "unknown"
     attrs = {}
-    if kind == "linux":
+    raw = connectors.parse(kind, line, zone, ref)
+    if raw is not None:
+        dt, ip, account, host = raw["dt"], raw["ip"], raw["account"], raw["host"]
+        action, outcome = raw["action"], raw["outcome"]
+        attrs = {k: v for k, v in raw["attrs"].items() if v is not None}
+    elif kind == "linux":
         stamp, host, action, msg = re.fullmatch(
             r"(\d{4}-\d\d-\d\dT\S+|[A-Z][a-z]{2} +\d{1,2} \d\d:\d\d:\d\d) (\S+) ([^:\s]+): (.*)",
             line,

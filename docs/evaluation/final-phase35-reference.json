@@ -1,0 +1,2562 @@
+{
+ "split": "final",
+ "fingerprint": "33519e8dd567798baf2af4d9832697607bcce2a6ec889f65e2b0fb90e25d755b",
+ "scenarios": 520,
+ "organizations": 3,
+ "events_ingested": 35291,
+ "categories": 20,
+ "elapsed_s": 146.9,
+ "events_per_s": 240.3,
+ "batch_ms": {
+  "p50": 419.42,
+  "p95": 874.87,
+  "p99": 3946.82
+ },
+ "batches": 296,
+ "alerts_in_scenarios": 584,
+ "duplicate_alerts": 0,
+ "duplicate_rate": 0.0,
+ "multi_alert_scenarios": 147,
+ "single_incident_groups": 126,
+ "background_alerts": 0,
+ "peak_rss_kib": 194532,
+ "results": {
+  "actionable": {
+   "tp": 192,
+   "fp": 117,
+   "tn": 143,
+   "fn": 68,
+   "precision": 0.6214,
+   "recall": 0.7385,
+   "f1": 0.6749,
+   "accuracy": 0.6442,
+   "fpr": 0.45,
+   "fnr": 0.2615
+  },
+  "any": {
+   "tp": 192,
+   "fp": 117,
+   "tn": 143,
+   "fn": 68,
+   "precision": 0.6214,
+   "recall": 0.7385,
+   "f1": 0.6749,
+   "accuracy": 0.6442,
+   "fpr": 0.45,
+   "fnr": 0.2615
+  },
+  "cat:activity_increase": {
+   "tp": 0,
+   "fp": 8,
+   "tn": 18,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.6923,
+   "fpr": 0.3077,
+   "fnr": null
+  },
+  "cat:admin_operation": {
+   "tp": 0,
+   "fp": 26,
+   "tn": 0,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.0,
+   "fpr": 1.0,
+   "fnr": null
+  },
+  "cat:burst_bruteforce": {
+   "tp": 26,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "cat:compromised_new_source": {
+   "tp": 26,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "cat:credential_stuffing": {
+   "tp": 10,
+   "fp": 0,
+   "tn": 0,
+   "fn": 16,
+   "precision": 1.0,
+   "recall": 0.3846,
+   "f1": 0.5556,
+   "accuracy": 0.3846,
+   "fpr": null,
+   "fnr": 0.6154
+  },
+  "cat:distributed_bruteforce": {
+   "tp": 26,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "cat:expired_service_credential": {
+   "tp": 0,
+   "fp": 16,
+   "tn": 10,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.3846,
+   "fpr": 0.6154,
+   "fnr": null
+  },
+  "cat:internal_spray": {
+   "tp": 26,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "cat:legit_unusual_hours": {
+   "tp": 0,
+   "fp": 1,
+   "tn": 25,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.9615,
+   "fpr": 0.0385,
+   "fnr": null
+  },
+  "cat:low_and_slow": {
+   "tp": 0,
+   "fp": 0,
+   "tn": 0,
+   "fn": 26,
+   "precision": null,
+   "recall": 0.0,
+   "f1": 0.0,
+   "accuracy": 0.0,
+   "fpr": null,
+   "fnr": 1.0
+  },
+  "cat:maintenance_window": {
+   "tp": 0,
+   "fp": 20,
+   "tn": 6,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.2308,
+   "fpr": 0.7692,
+   "fnr": null
+  },
+  "cat:office": {
+   "tp": 0,
+   "fp": 1,
+   "tn": 25,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.9615,
+   "fpr": 0.0385,
+   "fnr": null
+  },
+  "cat:password_spray": {
+   "tp": 26,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "cat:privilege_escalation": {
+   "tp": 26,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "cat:scheduled_job": {
+   "tp": 0,
+   "fp": 8,
+   "tn": 18,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.6923,
+   "fpr": 0.3077,
+   "fnr": null
+  },
+  "cat:shared_nat": {
+   "tp": 0,
+   "fp": 24,
+   "tn": 2,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.0769,
+   "fpr": 0.9231,
+   "fnr": null
+  },
+  "cat:success_after_failures": {
+   "tp": 26,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "cat:typo_then_success": {
+   "tp": 0,
+   "fp": 13,
+   "tn": 13,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.5,
+   "fpr": 0.5,
+   "fnr": null
+  },
+  "cat:vpn_flaky_client": {
+   "tp": 0,
+   "fp": 0,
+   "tn": 26,
+   "fn": 0,
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "accuracy": 1.0,
+   "fpr": 0.0,
+   "fnr": null
+  },
+  "cat:vpn_to_ssh": {
+   "tp": 0,
+   "fp": 0,
+   "tn": 0,
+   "fn": 26,
+   "precision": null,
+   "recall": 0.0,
+   "f1": 0.0,
+   "accuracy": 0.0,
+   "fpr": null,
+   "fnr": 1.0
+  },
+  "variant:compromised_workstation": {
+   "tp": 12,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "variant:first_admin_change": {
+   "tp": 0,
+   "fp": 5,
+   "tn": 0,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.0,
+   "fpr": 1.0,
+   "fnr": null
+  },
+  "variant:first_seen_remote": {
+   "tp": 0,
+   "fp": 3,
+   "tn": 0,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.0,
+   "fpr": 1.0,
+   "fnr": null
+  },
+  "variant:new_laptop_same_subnet": {
+   "tp": 0,
+   "fp": 3,
+   "tn": 3,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.5,
+   "fpr": 0.5,
+   "fnr": null
+  }
+ },
+ "actionable_rules_tp_fp": {
+  "auth_pressure": [
+   114,
+   71
+  ],
+  "brute_force": [
+   45,
+   3
+  ],
+  "corr_account_risk_escalation": [
+   19,
+   1
+  ],
+  "corr_baseline_shift": [
+   13,
+   17
+  ],
+  "corr_multi_account_source": [
+   62,
+   19
+  ],
+  "corr_multi_stage_auth": [
+   32,
+   1
+  ],
+  "new_source_login": [
+   66,
+   3
+  ],
+  "password_spraying": [
+   16,
+   1
+  ],
+  "privilege_change": [
+   26,
+   26
+  ],
+  "success_after_failures": [
+   11,
+   1
+  ],
+  "unusual_login_time": [
+   0,
+   10
+  ]
+ },
+ "misclassified": [
+  [
+   4005,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4009,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4010,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4015,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4018,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4019,
+   "office",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4022,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4023,
+   "admin_operation",
+   "first_admin_change",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4024,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4027,
+   "typo_then_success",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4028,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4031,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4032,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4036,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "brute_force",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4042,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4044,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4050,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4055,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4058,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4059,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4060,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4065,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4067,
+   "activity_increase",
+   "default",
+   false,
+   [
+    [
+     "corr_baseline_shift",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4069,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4070,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ],
+    [
+     "password_spraying",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4072,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4073,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "corr_baseline_shift",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4074,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4079,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4082,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_baseline_shift",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4083,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4086,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4089,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4090,
+   "scheduled_job",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4095,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4100,
+   "activity_increase",
+   "default",
+   false,
+   [
+    [
+     "corr_baseline_shift",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4101,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4105,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4106,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4108,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4111,
+   "activity_increase",
+   "default",
+   false,
+   [
+    [
+     "corr_baseline_shift",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4114,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4118,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4120,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4124,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4128,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4129,
+   "admin_operation",
+   "first_admin_change",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4131,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "brute_force",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4134,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4136,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4138,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4139,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4141,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4142,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4143,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4145,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4148,
+   "activity_increase",
+   "default",
+   false,
+   [
+    [
+     "corr_baseline_shift",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4150,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4152,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_baseline_shift",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4153,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4154,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4162,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4166,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4168,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4172,
+   "admin_operation",
+   "first_admin_change",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4178,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4181,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4183,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4187,
+   "typo_then_success",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4190,
+   "activity_increase",
+   "default",
+   false,
+   [
+    [
+     "corr_baseline_shift",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4192,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4193,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4200,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4202,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4204,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4208,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4210,
+   "scheduled_job",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4215,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4217,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4223,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4227,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4234,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4235,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4236,
+   "scheduled_job",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4239,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4246,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4250,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_baseline_shift",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4255,
+   "typo_then_success",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4257,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4259,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4260,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_baseline_shift",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4262,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4263,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4265,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_baseline_shift",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4266,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4271,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4274,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4275,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4277,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4285,
+   "typo_then_success",
+   "first_seen_remote",
+   false,
+   [
+    [
+     "new_source_login",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4286,
+   "typo_then_success",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4288,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4289,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4291,
+   "scheduled_job",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4292,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4298,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4299,
+   "typo_then_success",
+   "new_laptop_same_subnet",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "brute_force",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_account_risk_escalation",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_stage_auth",
+     "Yüksek",
+     null
+    ],
+    [
+     "success_after_failures",
+     "Kritik",
+     null
+    ]
+   ]
+  ],
+  [
+   4300,
+   "admin_operation",
+   "first_admin_change",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4302,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4307,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4308,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4310,
+   "scheduled_job",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4312,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4317,
+   "typo_then_success",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4318,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4320,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4321,
+   "activity_increase",
+   "default",
+   false,
+   [
+    [
+     "corr_baseline_shift",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4323,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4326,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4327,
+   "scheduled_job",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4334,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4342,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4343,
+   "activity_increase",
+   "default",
+   false,
+   [
+    [
+     "corr_baseline_shift",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4345,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4346,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4349,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4354,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4355,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4356,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4359,
+   "scheduled_job",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4361,
+   "legit_unusual_hours",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4363,
+   "typo_then_success",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4368,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4369,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4370,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4379,
+   "scheduled_job",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4380,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4382,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4383,
+   "typo_then_success",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4384,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4385,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4388,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_baseline_shift",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4389,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4395,
+   "admin_operation",
+   "first_admin_change",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4399,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4401,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4404,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4405,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4407,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4411,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4417,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4418,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4420,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4423,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4426,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4427,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4428,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4429,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4433,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4436,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4446,
+   "typo_then_success",
+   "new_laptop_same_subnet",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4448,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4450,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4455,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_baseline_shift",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4456,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4457,
+   "typo_then_success",
+   "first_seen_remote",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "new_source_login",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4458,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4461,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4468,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4469,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4472,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4473,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4474,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4476,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4479,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4480,
+   "expired_service_credential",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4486,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4487,
+   "typo_then_success",
+   "first_seen_remote",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "new_source_login",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4492,
+   "vpn_to_ssh",
+   "default",
+   true,
+   []
+  ],
+  [
+   4498,
+   "maintenance_window",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_baseline_shift",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4499,
+   "shared_nat",
+   "default",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_account_source",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4503,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4504,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4506,
+   "typo_then_success",
+   "new_laptop_same_subnet",
+   false,
+   [
+    [
+     "auth_pressure",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4507,
+   "activity_increase",
+   "default",
+   false,
+   [
+    [
+     "corr_baseline_shift",
+     "Yüksek",
+     null
+    ]
+   ]
+  ]
+ ]
+}

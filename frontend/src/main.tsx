@@ -1,9 +1,23 @@
-import {Guide} from "./Guide"
-import {AlarmTable,Drawer,terms,message} from "./Soc"
-import { useState, useEffect, FormEvent } from "react";
+import { roleName, notification, ui, locale as languageTag } from "./i18n";
+import { useState, useEffect, FormEvent, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
-import {Dashboard,Keys} from "./Operations";import Logs from "./Logs";
+import "./enterprise.css";
+import { Icon } from "./icons";
+import { Keys } from "./Operations";
+import Logs from "./Logs";
+import Soc from "./Soc";
+import Incidents from "./Incidents";
+import Threats from "./Threats";
+import Intel from "./Intel";
+import ResponseCenter from "./Response";
+import Reports from "./Reports";
+import System from "./System";
+import { ApiError, call, short, useLive } from "./api";
+import { currentLanguage, languages, selectLanguage } from "./i18n";
+import { MfaStep, QueueMonitor, ReauthDialog, Security } from "./V10";
+import { ApprovalInbox, AuditVerifications, ConnectorCatalog, CorrelationPanel, GovernanceSettings } from "./Workbench";
+import { AuditTools, Assets, GlobalSearch, Hunt, NotificationSettings, OrgSwitch, Playbooks, Rules, useTheme } from "./V9";
 
 type User = { id: string; name: string; role: string; active: boolean };
 type Entry = {
@@ -16,47 +30,167 @@ type Entry = {
   ip: string;
 };
 
-export async function api<T>(
-  path: string,
-  method = "GET",
-  body?: unknown,
-): Promise<T> {
-  const res = await fetch("/api/" + path, {
-    method,
-    headers: { "Content-Type": "application/json", "X-CSRF": "1" },
-    body: JSON.stringify(body),
-  });
-  if (res.status === 401 && path !== "login")
-    window.dispatchEvent(new Event("expired"));
-  if (!res.ok)
-    throw Error(
-      String((await res.json().catch(() => ({}))).detail || "İstek tamamlanamadı").replace(/.*object Object.*/,"Girdiğiniz değerleri kontrol edin."),
-    );
-  return res.json();
+export const api = call;
+
+const PAGES: [string, string, string][] = [
+  ["dashboard", "Dashboard", "Gösterge paneli"],
+  ["incidents", "Incidents", "Vakalar"],
+  ["threats", "Threats", "Tehditler"],
+  ["hunt", "Hunting", "Tehdit avı"],
+  ["logs", "Logs & Events", "Loglar ve olaylar"],
+  ["assets", "Assets", "Varlıklar"],
+  ["rules", "Detection Rules", "Tespit kuralları"],
+  ["playbooks", "Playbooks", "Playbook'lar"],
+  ["response", "Response", "Yanıt"],
+  ["intel", "Intelligence", "İstihbarat"],
+  ["reports", "Reports", "Raporlar"],
+  ["system", "System", "Sistem"],
+  ["settings", "Settings", "Ayarlar"],
+];
+
+type Notice = { id: number; incident: number; message: string; seen: string | null; at: string };
+
+function Bell() {
+  const [data, setData] = useState<{ items: Notice[]; unread: number }>();
+  const [open, setOpen] = useState(false);
+  const [failed,setFailed] = useState(false);
+  async function load() {
+    setFailed(false);
+    try {
+      setData(await call("notifications"));
+    } catch {
+      setFailed(true);
+    }
+  }
+  useEffect(() => {
+    void load();
+    window.addEventListener("shield:refresh", load);
+    return () => window.removeEventListener("shield:refresh", load);
+  }, []);
+  return (
+    <div className="bell">
+      <button className="ghost" aria-expanded={open} aria-label={ui("Bildirimler") + ", " + (data?.unread || 0) + ui(" okunmamış")} onClick={() => setOpen(!open)}>
+        <Icon name="bell" /> {data?.unread ? <span className="count">{data.unread}</span> : null}
+      </button>
+      {open && (
+        <div className="popover" role="dialog" aria-label={ui("Bildirimler")}>
+          {failed ? <div role="alert">{ui("Bildirimler yüklenemedi")} <button onClick={load}>{ui("Yeniden dene")}</button></div> : !data ? <p>{ui("Yükleniyor…")}</p> : !data.items.length ? (
+            <p className="muted">{ui("Bildirim yok.")}</p>
+          ) : (
+            <>
+              {!!data.unread && (
+                <button className="ghost small" onClick={() => void call("read?through=" + Math.max(...data.items.map((n) => n.id)), "POST").then(load)}>
+                  {ui("Görüntülenenleri okundu işaretle")}
+                </button>
+              )}
+              <ul>
+                {data.items.map((n) => (
+                  <li key={n.id} className={n.seen ? "" : "unread"}>
+                    <a href={"#incidents/" + n.incident} onClick={() => setOpen(false)}>
+                      #{n.incident}
+                    </a>{" "}
+                    {notification(n.message)} <small className="muted">{short(n.at)}</small>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
-const brand = (
-  <strong>
-    <svg
-      width="30"
-      height="34"
-      viewBox="0 0 30 34"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-    >
-      <path d="M15 2 28 7v9q0 10-13 16Q2 26 2 16V7Z" />
-      <path d="m9 16 4 4 8-9" />
-    </svg>
-    Cyber<span>Shield</span>
-  </strong>
-);
+
+function LanguagePicker() {
+  return <select className="language" aria-label={ui("Dil")} value={currentLanguage()} onChange={e=>selectLanguage(e.target.value)}>
+    {Object.entries(languages).map(([code,name])=><option key={code} value={code} lang={code} dir="auto">{name}</option>)}
+  </select>;
+}
+
+function Shell({ user, route, children, logout, busy }: { user: User; route: string; children: (live: string) => ReactNode; logout: () => void; busy: boolean }) {
+  const live = useLive();
+  const current = route.slice(1).split("/")[0] || "dashboard";
+  const [theme, toggleTheme] = useTheme();
+  const [compact, setCompact] = useState(localStorage.getItem("cs-nav") === "compact");
+  const [open, setOpen] = useState(false);
+  const [mobile,setMobile] = useState(matchMedia("(max-width: 900px)").matches);
+  useEffect(()=>{
+    const query = matchMedia("(max-width: 900px)");
+    const resize = () => {setMobile(query.matches);setOpen(false)};
+    query.addEventListener("change",resize);
+    return ()=>query.removeEventListener("change",resize);
+  },[]);
+  useEffect(()=>{
+    if(open) document.querySelector<HTMLElement>(".side [aria-current]")?.focus();
+  },[open]);
+  const toggle = () => {
+    if(mobile) {setOpen(!open); return;}
+    localStorage.setItem("cs-nav",compact?"full":"compact");
+    setCompact(!compact);
+  };
+  const expanded = mobile?open:!compact;
+  const control = <button className="ghost nav-toggle" aria-controls="navigation" aria-expanded={expanded}
+    aria-label={ui(expanded?"Menüyü daralt":"Menüyü genişlet")} onClick={toggle}><Icon name="menu"/></button>;
+  const groups: Record<string,string> = {dashboard:"Operasyonlar",assets:"Koruma",reports:"Yönetim"};
+  return (
+    <div className={"app"+(!expanded?" compact":"")+(open?" nav-open":"")} onKeyDown={e=>{
+      if(e.key==="Escape"&&open){setOpen(false);requestAnimationFrame(()=>document.querySelector<HTMLElement>(".top .nav-toggle")?.focus());}
+    }}>
+      <ReauthDialog />
+      <a className="skip" href="#main" inert={open}>{ui("İçeriğe geç")}</a>
+      {open && <div className="scrim" onClick={()=>setOpen(false)}/>}
+      <aside className="side" id="navigation" inert={mobile&&!open}>
+        <div className="brandrow">{brand}{mobile&&control}</div>
+        <nav className="jump" aria-label={ui("Ana menü")}>
+          {PAGES.map(([key, , tr]) => (
+            <div key={key}>
+              {groups[key] && <div className="navgroup">{ui(groups[key])}</div>}
+              <a aria-current={current === key ? "page" : undefined} href={"#" + key} onClick={()=>setOpen(false)} title={ui(tr)} aria-label={ui(tr)}>
+                <Icon name={key}/><span>{ui(tr)}</span>
+              </a>
+            </div>
+          ))}
+        </nav>
+        <div className="profile"><span className="avatar">{user.name.slice(0,2).toUpperCase()}</span>
+        <div><bdi>{user.name}</bdi><small>{roleName(user.role)}</small></div></div>
+      </aside>
+      <div className="mainwrap" inert={open}>
+      <header className="top">
+        {control}
+        <GlobalSearch />
+        <div className="me">
+          <OrgSwitch />
+          <button className="ghost" aria-label={theme === "dark" ? ui("Açık temaya geç") : ui("Koyu temaya geç")} onClick={toggleTheme}>
+            <Icon name={theme === "dark" ? "sun" : "moon"}/>
+          </button>
+          <LanguagePicker />
+          <span className={"dot " + live} title={live === "live" ? ui("Canlı bağlantı") : ui("Canlı bağlantı yok")} />
+          <Bell />
+
+          <button className="ghost" disabled={busy} onClick={logout} title={ui("Çıkış")} aria-label={ui("Çıkış")}>
+            <Icon name="exit"/>
+          </button>
+        </div>
+      </header>
+      <main className="content" id="main" tabIndex={-1}>{children(live)}</main>
+      </div>
+    </div>
+  );
+}
+const brand = <strong className="brand" dir="ltr">
+  <svg viewBox="0 0 32 36" fill="none" aria-hidden="true">
+    <path d="M16 2 30 7v9c0 9-7 14-14 18C9 30 2 25 2 16V7Z" fill="currentColor"/>
+    <path d="M23 12 16 9l-7 3v7l7 5 6-4M15 16h12" stroke="var(--bg2)" strokeWidth="3"/>
+  </svg><span>Cyber<b>Shield</b></span></strong>;
 function App() {
- const pages=["Genel bakış","Kayıtlar ve olaylar","Tehditler","Vakalar","Raporlar","Ayarlar"]
- const routes=["dashboard","logs","threats","incidents","reports","settings"]
- const [route,go]=useState(location.hash)
- useEffect(()=>{const sync=()=>go(location.hash);window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync)},[])
- const page=routes.indexOf(route.slice(1).split("/")[0])
- 
+  const [route, go] = useState(location.hash);
+  useEffect(() => {
+    const sync = () => go(location.hash);
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  const page = route.slice(1).split("/")[0] || "dashboard";
+
   const [user, setUser] = useState<User | null>(null),
     [busy, setBusy] = useState(true),
     [error, setError] = useState(""),
@@ -66,7 +200,9 @@ function App() {
     [days, setDays] = useState(90);
   const [tab, setTab] = useState("Kullanıcılar"),
     [edit, setEdit] = useState<User>(),
-    [ready, setReady] = useState(false);
+    [ready, setReady] = useState(false),
+    [sso, setSso] = useState(false),
+    [challenge, setChallenge] = useState("");
   function clear() {
     setUser(null);
     setReady(false);
@@ -83,7 +219,7 @@ function App() {
     try {
       await fn();
     } catch (e) {
-      setError(message(e));
+      setError(e instanceof Error ? e.message : ui("Bağlantı hatası"));
     } finally {
       setBusy(false);
     }
@@ -92,37 +228,60 @@ function App() {
     setReady(false);
     if (t === "Kullanıcılar") setUsers(await api<User[]>("users"));
     else if (t === "Denetim kayıtları") setLogs(await api<Entry[]>("audit"));
+    else if (t === "Bildirimler" || t === "Güvenlik") void 0;
     else
       setDays(
         (await api<{ retention_days: number }>("settings")).retention_days,
       );
     setReady(true);
   }
-  async function enter(u: User) {
+  async function enter(u: User | { mfa_required: true; challenge: string }) {
+    if ("challenge" in u) {
+      setChallenge(u.challenge);
+      return;
+    }
+    setChallenge("");
     setUser(u);
     if (u.role === "Admin") await load("Kullanıcılar");
   }
   useEffect(() => {
     window.addEventListener("expired", clear);
+    const toSecurity = () => {
+      location.hash = "#settings";
+      setTab("Güvenlik");
+      setReady(true);
+    };
+    window.addEventListener("shield:mfa-setup", toSecurity);
     void run(async () => {
+      const callback = location.pathname === "/oidc/callback";
       try {
+        const params = new URLSearchParams(location.search);
+        if (callback) history.replaceState(null, "", "/");
+        setSso((await api<{enabled: boolean}>("oidc/status")).enabled);
+        if (callback) {
+          await enter(await api<User>("oidc/callback","POST", {code:params.get("code"), state:params.get("state")}));
+          return;
+        }
         await enter(await api<User>("me"));
       } catch (e) {
-        if (!(e instanceof Error && e.message === "Oturum gerekli")) throw e;
+        if (callback || !(e instanceof ApiError) || e.status !== 401) throw e;
       }
     });
-    return () => window.removeEventListener("expired", clear);
+    return () => {
+      window.removeEventListener("expired", clear);
+      window.removeEventListener("shield:mfa-setup", toSecurity);
+    };
   }, []);
   useEffect(() => {
     if (!user) return;
     const timer = setInterval(() => {
-      api<User>("me").catch(() => setError("Oturum doğrulanamadı"));
+      api<User>("me").catch(() => setError(ui("Oturum doğrulanamadı")));
     }, 60000);
     let next = 0;
     function activity(event: Event) {
       if (!event.isTrusted || document.hidden || Date.now() < next) return;
       next = Date.now() + 30000;
-      void api("activity", "POST").catch(() => setError("Oturum yenilenemedi"));
+      void api("activity", "POST").catch(() => setError(ui("Oturum yenilenemedi")));
     }
     const events = ["pointerdown", "pointermove", "keydown", "wheel", "touchmove"];
     events.forEach((name) => window.addEventListener(name, activity, { passive: true }));
@@ -133,12 +292,12 @@ function App() {
   }, [user]);
   const status = (
     <div role="status">
-      {busy ? "Yükleniyor…" : error ? <em>{error}</em> : note}
+      {busy ? ui("Yükleniyor…") : error ? <em>{error}</em> : note}
     </div>
   );
   const password = (
     <label>
-      Parola
+      {ui("Parola")}
       <input
         name="password"
         type="password"
@@ -146,7 +305,7 @@ function App() {
         minLength={12}
         maxLength={128}
         autoComplete={user ? "new-password" : "current-password"}
-        placeholder={edit ? "Değişmeyecekse boş bırakın" : "12–128 karakter"}
+        placeholder={edit ? ui("Değişmeyecekse boş bırakın") : "12–128 karakter"}
       />
     </label>
   );
@@ -154,9 +313,12 @@ function App() {
     return (
       <main className="login">
         <section>
-          {brand}
-          <h1>Güvenli giriş</h1>
-          <p>Güvenlik operasyonları merkezi</p>
+          <LanguagePicker />{brand}
+          <h1>{ui("Güvenli giriş")}</h1>
+          <p>{ui("Güvenlik operasyonları merkezi")}</p>
+          {challenge ? (
+            <MfaStep<User> challenge={challenge} done={(u) => void enter(u)} back={() => setChallenge("")} />
+          ) : (
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -167,7 +329,7 @@ function App() {
             }}
           >
             <label>
-              Kullanıcı adı
+              {ui("Kullanıcı adı")}
               <input
                 name="name"
                 autoComplete="username"
@@ -177,10 +339,11 @@ function App() {
               />
             </label>
             {password}
-            <label>TOTP veya kurtarma kodu<input name="otp" autoComplete="one-time-code" maxLength={32}/></label>
-            <button disabled={busy}>Oturum aç →</button>
+            <button disabled={busy}>{ui("Oturum aç →")}</button>
+            {sso && <a href="/api/oidc/start">{ui("Kurumsal giriş · SSO")}</a>}
             {status}
           </form>
+          )}
         </section>
       </main>
     );
@@ -200,80 +363,84 @@ function App() {
       setEdit(undefined);
       if (edit?.id === user?.id) {
         clear();
-        setNote("Hesabınız değişti. Tekrar giriş yapın.");
+        setNote(ui("Hesabınız değişti. Tekrar giriş yapın."));
         return;
       }
       await load(tab);
-      setNote("Kullanıcı kaydedildi");
+      setNote(ui("Kullanıcı kaydedildi"));
     });
   }
+  const admin = user.role === "Admin";
   return (
-    <>
-      <header>
-        {brand}
-        <b>
-          {user.name} · {terms[user.role]}
-        </b>
-        <button
-          disabled={busy}
-          onClick={() =>
-            run(async () => {
-              await api("logout", "POST");
-              clear();
-            })
-          }
-        >
-          Çıkış
-        </button>
-        <details><summary>TOTP kur</summary><form onSubmit={e=>{e.preventDefault()
- const password=String(new FormData(e.currentTarget).get("password")||"")
- e.currentTarget.reset()
- void run(async()=>{
- if(!password)return
- const {seed}=await api<{seed:string}>("totp","POST",{password})
- const otp=prompt("Doğrulayıcıya zaman tabanlı anahtarı ekleyin ve kodu yazın. "+seed)
- if(otp){const {codes}=await api<{codes:string[]}>("totp","POST",{password,otp});showCodes(codes)}
- })}}><input name="password" type="password" required autoComplete="current-password" placeholder="Mevcut parola"/><button>Kur</button></form></details>
-        <details><summary>Kurtarma</summary>
-        <form onSubmit={e=>{
-          e.preventDefault()
-          const form=new FormData(e.currentTarget)
-          e.currentTarget.reset()
-          const name=String(form.get("target")||"").trim()
-          const password=String(form.get("password"))
-          void run(async()=>{
-            if(name){
-              if(!confirm(name+" için TOTP kapatılacak ve tüm oturumlar sonlandırılacak. Onaylıyor musunuz?"))return
-              await api("totp/reset","POST",{name,password})
-              alert("TOTP kapatıldı. Kullanıcı yeniden kurmalı.")
-              if(name.toLowerCase()===user.name)clear()
-            }else{
-              const otp=prompt("Önceki kurtarma kodları iptal edilecek. Yeni TOTP kodunuzu yazın.")
-              if(otp)showCodes((await api<{codes:string[]}>("totp/renew","POST",{password,otp})).codes)
-            }
-          })
-        }}>
-        <input name="password" type="password" required autoComplete="current-password" placeholder="Kendi parolanız"/>
-        {user.role==="Admin"&&<label>TOTP sıfırlamak için kullanıcı adı (kendi kodlarınızı yenilemek için boş bırakın)<input name="target"/></label>}
-        <button>Devam</button></form></details>
-      </header>
-      <main>
-        <nav className="jump">{pages.map((name,i)=><a key={name} aria-current={Math.max(page,0)===i?"page":undefined} href={"#"+routes[i]}>{name}</a>)}</nav>
- {page===1?<Logs admin={user.role==="Admin"}/>:page===2?<Threats admin={user.role==="Admin"}/>:page===4?<Reports/>:page!==5?<Dashboard key={route} role={terms[user.role]} incidents={page===3}/>:<>
- {user.role==="Admin"&&<Keys/>}<small>CYBERSHIELD / AYARLAR</small>
+    <Shell
+      user={user}
+      route={route}
+      busy={busy}
+      logout={() =>
+        run(async () => {
+          await api("logout", "POST");
+          clear();
+        })
+      }
+    >
+      {(live: string) =>
+        page === "logs" ? (
+          <>
+            <Logs admin={admin} />
+            <ConnectorCatalog />
+          </>
+        ) : page === "threats" ? (
+          <Threats admin={admin} />
+        ) : page === "incidents" ? (
+          <Incidents key="incidents" role={user.role} route={route.slice(1)} />
+        ) : page === "intel" ? (
+          <Intel role={user.role} route={route.slice(1)} />
+        ) : page === "response" ? (
+          <>
+            {user.role !== "Viewer" && <ApprovalInbox />}
+            <ResponseCenter role={user.role} />
+          </>
+        ) : page === "reports" ? (
+          <Reports admin={admin} />
+        ) : page === "system" ? (
+          <>
+            <System />
+            {admin && <QueueMonitor />}
+            {admin && <AuditVerifications />}
+          </>
+        ) : page === "assets" ? (
+          <Assets admin={admin} route={route.slice(1)} />
+        ) : page === "hunt" ? (
+          <Hunt key={route} role={user.role} route={route.slice(1)} />
+        ) : page === "rules" ? (
+          <>
+            <Rules admin={admin} />
+            <CorrelationPanel admin={admin} />
+          </>
+        ) : page === "playbooks" ? (
+          <Playbooks role={user.role} />
+        ) : page !== "settings" ? (
+          <Soc live={live} />
+        ) : (
+          <div className="page settings">
+            <small>{ui("CYBERSHIELD / SETTINGS")}</small>
         <h1>
-          {user.role === "Admin" ? "Erişim ve sistem yönetimi" : "Hesabım"}
+          {user.role === "Admin" ? ui("Erişim ve sistem yönetimi") : ui("Hesabım")}
         </h1>
         {user.role !== "Admin" ? (
           <section>
-            Oturum açık · {user.name} · {terms[user.role]}
-            <p>Logları ve olayları Logs & Events ekranından inceleyebilirsiniz.</p>
+            {ui("Oturum açık ·")} {user.name} · {roleName(user.role)}
+            <p>{ui("Logları ve olayları Logs & Events ekranından inceleyebilirsiniz.")}</p>
             {status}
+            <NotificationSettings admin={false} />
           </section>
+        ) : null}
+        {user.role !== "Admin" ? (
+          <Security admin={false} />
         ) : (
           <>
             <nav>
-              {["Kullanıcılar", "Denetim kayıtları", "Kayıt saklama"].map((t) => (
+              {["Kullanıcılar", "Denetim kayıtları", "Log saklama", "Bildirimler", "Güvenlik"].map((t) => (
                 <button
                   aria-pressed={tab === t}
                   disabled={busy}
@@ -286,7 +453,7 @@ function App() {
                     })
                   }
                 >
-                  {t}
+                  {ui(t)}
                 </button>
               ))}
             </nav>
@@ -294,13 +461,13 @@ function App() {
             {!ready ? (
               !busy && (
                 <button onClick={() => run(() => load(tab))}>
-                  Yeniden dene
+                  {ui("Yeniden dene")}
                 </button>
               )
             ) : tab === "Kullanıcılar" ? (
               <div className="grid">
                 <section>
-                  <h2>Kullanıcılar · {users.length}</h2>
+                  <h2>{ui("Kullanıcılar ·")} {users.length}</h2>
                   {!users.length ? (
                     "Kayıt bulunamadı"
                   ) : (
@@ -308,7 +475,7 @@ function App() {
                       <thead>
                         <tr>
                           {["Hesap", "Rol", "Durum", "İşlem"].map((x) => (
-                            <th key={x}>{x}</th>
+                            <th key={x}>{ui(x)}</th>
                           ))}
                         </tr>
                       </thead>
@@ -316,10 +483,10 @@ function App() {
                         {users.map((u) => (
                           <tr key={u.id}>
                             <td>{u.name}</td>
-                            <td>{terms[u.role]}</td>
+                            <td>{roleName(u.role)}</td>
                             <td>
                               <span className={u.active ? "ok" : ""}>
-                                {u.active ? "● Aktif" : "Kapalı"}
+                                {u.active ? "● " + ui("Aktif hesap") : ui("Kapalı")}
                               </span>
                             </td>
                             <td>
@@ -327,7 +494,7 @@ function App() {
                                 disabled={busy}
                                 onClick={() => setEdit(u)}
                               >
-                                Düzenle
+                                {ui("Düzenle")}
                               </button>
                             </td>
                           </tr>
@@ -337,10 +504,10 @@ function App() {
                   )}
                 </section>
                 <section>
-                  <h2>{edit ? "Hesabı düzenle" : "Yeni kullanıcı"}</h2>
+                  <h2>{ui(edit ? "Hesabı düzenle" : "Yeni kullanıcı")}</h2>
                   <form key={edit?.id || "new"} onSubmit={save}>
                     <label>
-                      Kullanıcı adı
+                      {ui("Kullanıcı adı")}
                       <input
                         name="name"
                         required
@@ -351,10 +518,10 @@ function App() {
                       />
                     </label>
                     <label>
-                      Rol
+                      {ui("Rol")}
                       <select name="role" defaultValue={edit?.role || "Viewer"}>
                         {["Viewer", "Analyst", "Admin"].map((x) => (
-                          <option key={x} value={x}>{terms[x]}</option>
+                          <option key={x} value={x}>{roleName(x)}</option>
                         ))}
                       </select>
                     </label>
@@ -367,39 +534,46 @@ function App() {
                             name="active"
                             defaultChecked={edit.active}
                           />{" "}
-                          Aktif hesap
+                          {ui("Aktif hesap")}
                         </label>
                         <p>
-                          Kaydettiğinizde bu kullanıcının oturumları kapanır.
+                          {ui("Kaydettiğinizde bu kullanıcının oturumları kapanır.")}
                         </p>
                       </>
                     )}
-                    <button disabled={busy}>Kaydet</button>
+                    <button disabled={busy}>{ui("Kaydet")}</button>
                     {edit && (
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => setEdit(undefined)}
                       >
-                        İptal
+                        {ui("İptal")}
                       </button>
                     )}
                   </form>
                 </section>
               </div>
-            ) : tab === "Kayıt saklama" ? (
+            ) : tab === "Bildirimler" ? (
+              <NotificationSettings admin />
+            ) : tab === "Güvenlik" ? (
+              <>
+                <Security admin />
+                <GovernanceSettings />
+              </>
+            ) : tab === "Log saklama" ? (
               <section>
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
                     void run(async () => {
                       await api("settings", "PUT", { retention_days: days });
-                      setNote("Süre kaydedildi");
+                      setNote(ui("Süre kaydedildi"));
                     });
                   }}
                 >
                   <label>
-                    Saklama süresi (gün)
+                    {ui("Saklama süresi (gün)")}
                     <input
                       type="number"
                       min="1"
@@ -410,17 +584,17 @@ function App() {
                     />
                   </label>
                   <p>
-                    Denetim kayıtları kapsam dışıdır. Otomatik temizleme 2.
-                    aşamada etkinleşecek.
+                    {ui("Ham loglar, olaylar ve bağlı alarmlar bu süreden sonra saatlik olarak temizlenir. Denetim kayıtları kapsam dışıdır.")}
                   </p>
-                  <button disabled={busy}>Kaydet</button>
+                  <button disabled={busy}>{ui("Kaydet")}</button>
                 </form>
               </section>
             ) : (
               <section>
-                <h2>Denetim kayıtları</h2>
+                <h2>{ui("Denetim kayıtları")}</h2>
+                <AuditTools<Entry> onResults={setLogs} />
                 {!logs.length ? (
-                  "Kayıt yok"
+                  ui("Kayıt yok")
                 ) : (
                   <table>
                     <thead>
@@ -433,15 +607,15 @@ function App() {
                           "IP",
                           "HTTP",
                         ].map((x) => (
-                          <th key={x}>{x}</th>
+                          <th key={x}>{ui(x)}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {logs.map((l) => (
                         <tr key={l.id}>
-                          <td>{new Date(l.at).toLocaleString("tr-TR")}</td>
-                          <td>{l.actor==="anonymous"?"Anonim":l.actor}</td>
+                          <td>{new Date(l.at).toLocaleString(languageTag())}</td>
+                          <td>{l.actor}</td>
                           <td>{l.action}</td>
                           <td>{l.target}</td>
                           <td>{l.ip}</td>
@@ -462,151 +636,25 @@ function App() {
                           "audit?before=" + logs.at(-1)?.id,
                         );
                         setLogs([...logs, ...more]);
-                        if (!more.length) setNote("En eski kayda ulaşıldı");
+                        if (!more.length) setNote(ui("En eski kayda ulaşıldı"));
                       })
                     }
                   >
-                    Daha eski kayıtlar
+                    {ui("Daha eski kayıtlar")}
                   </button>
                 )}
               </section>
             )}
           </>
         )}
-      </>} </main>
-    </>
+            {admin && tab === "Kullanıcılar" && <Keys />}
+          </div>
+        )
+      }
+    </Shell>
   );
 }
+
 createRoot(document.getElementById("root")!).render(<App />);
 
 
-type Alarm = {
-  id:number; rule:string; dimension:string; group_key:string; occurred_at:string;
-  version:number; observed:number; threshold:number; score:number; severity:string;
-  risk:{ip_reputation:number|null;anomaly:number|null;weight:number; excess:number}; evidence:number[];
-};
-type Policy = {version:number; config:Record<string,number>};
-export const labels:Record<string,string> = {
- listed_ip:"Zararlı IP listesi",web_denied:"Tekrarlanan erişim reddi",web_scan:"Dizin taraması",web_path:"Şüpheli yol",
-  window_seconds:"Pencere (saniye)", failures:"Başarısız giriş", distinct_accounts:"Farklı hesap",
-  brute_weight:"Kaba kuvvet puanı", spray_weight:"Parola püskürtme puanı",
-  success_weight:"Başarı sonrası kritik puan",
-  brute_force:"Kaba kuvvet", password_spraying:"Parola püskürtme",
-  success_after_failures:"Başarısız denemelerden sonra başarılı giriş"
-};
-
-function Threats({admin}:{admin:boolean}) {
-  const [selected,pick]=useState<number>()
-  const [items,setItems]=useState<Alarm[]>();
-  const active=items?.find(x=>x.id===selected)
-  const [policy,setPolicy]=useState<Policy>();
-  const [error,setError]=useState("");
-  const [busy,setBusy]=useState(false);
-  async function refresh(before?:number) {
-    setBusy(true);
-    setError("");
-    try {
-      const page=await api<Alarm[]>(before ? "alerts?before="+before : "alerts");
-      setItems(old=>before ? [...(old||[]),...page] : page);
-      setMore(page.length===50);
-    } catch(e){setError(message(e))}
-    finally {setBusy(false)}
-  }
-  useEffect(()=>{const update=()=>void refresh();window.addEventListener("alertsChanged",update);return ()=>window.removeEventListener("alertsChanged",update)},[]); const [more,setMore]=useState(false);
-  useEffect(()=>{
-    void refresh();
-    if(admin) void api<Policy>("rules").then(setPolicy).catch(e=>setError(message(e)));
-  },[admin]);
-  return <section className="events">
-    <Insights/><small>CYBERSHIELD / TEHDİTLER</small>
-    <h1>Tehditler</h1>
-    {policy && <details><summary>Kurallar · sürüm {policy.version}</summary>
-      <form key={policy.version} onSubmit={async ev=>{
-        ev.preventDefault();
-        const data=new FormData(ev.currentTarget);
-        const config=Object.fromEntries(Object.keys(policy.config).map(k=>[k,Number(data.get(k))]));
-        setError("");
-        try {setPolicy(await api<Policy>("rules","PUT",config))}
-        catch {setError("Kural kaydedilemedi. Alanları ve yetkinizi kontrol edin.")}
-      }}>
-        {Object.entries(policy.config).map(([k,v])=><label key={k}>{labels[k]}
-          <input name={k} type="number" required defaultValue={v}
-            min={k==="success_weight"?75:k.endsWith("weight")?0:k==="window_seconds"?1:2}
-            max={k.endsWith("weight")?80:k==="window_seconds"?86400:10000}/>
-        </label>)}
-        <button>Yeni sürümü kaydet</button>
-      </form>
-    </details>}
-    <button disabled={busy} onClick={()=>refresh()}>{busy?"Yükleniyor…":"Alarmları yenile"}</button>
-    {error && <p role="alert">{error}</p>}
-    {items&&<AlarmTable rows={items.map(x=>({id:x.id,title:labels[x.rule]||x.rule,source:x.group_key,score:x.score,severity:x.severity,time:x.occurred_at}))} select={pick}/>}
-    {active&&[active].map(x=><Drawer key={x.id} close={()=>pick(undefined)} title={"#"+x.id+" · "+(labels[x.rule]||x.rule)}><Guide rule={x.rule}/>
-      <p>{x.severity} · {x.score}/100 · {x.group_key} · {new Date(x.occurred_at).toLocaleString("tr-TR")}</p>
-      <p>{x.dimension==="account"?"Hesap":"IP"} · {x.observed} {x.rule==="password_spraying"?"farklı hesap":"başarısız giriş"} · Eşik {x.threshold} · Kural sürümü {x.version}</p>
-      <p>Ağırlık {x.risk.weight} + eşik aşımı {x.risk.excess} · IP riski {x.risk.ip_reputation??"bilinmiyor"} · Anomali {x.risk.anomaly??"bilinmiyor"}</p>
-      <p>Kanıt satırları · {x.evidence.join(", ")}</p>
-      <a href={"#incidents/"+x.id}>Bağlı vakayı aç →</a></Drawer>)}
-    {more && <button disabled={busy} onClick={()=>refresh(items?.at(-1)?.id)}>Daha fazla</button>}
-  </section>
-}
-
-
-
-function Reports(){
- const [result,show]=useState("Henüz rapor oluşturulmadı.")
- const today=new Date().toISOString().slice(0,10)
- const [busy,wait]=useState(false),[error,fail]=useState("")
- return <section className="events"><small>CYBERSHIELD / RAPORLAR</small><h1>Vaka raporu</h1>
- <p>Son görülme tarihine göre · UTC · İki tarih de dahil · En fazla 10.000 vaka</p>
- <form onSubmit={async ev=>{
- ev.preventDefault()
- const params=new URLSearchParams()
- new FormData(ev.currentTarget).forEach((v,k)=>params.set(k,String(v)))
- wait(true);fail("");show("")
- try{
- const res=await fetch("/api/reports?"+params)
- if(res.status===401)window.dispatchEvent(new Event("expired"))
- if(!res.ok){const detail=(await res.json()).detail;throw Error(typeof detail==="string"?detail:"Tarih aralığını kontrol edin.")}
- show(res.headers.get("X-Report-Count")==="0"?"Bu aralıkta vaka yok.":"Rapor hazırlandı.")
- const a=document.createElement("a");a.href=URL.createObjectURL(await res.blob());a.download="CyberShield-"+params.get("start")+"-"+params.get("end")+"."+params.get("format");a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
- }catch(e){fail(message(e))}finally{wait(false)}
- }}>
- <label>Başlangıç<input required type="date" name="start" defaultValue={today}/></label><label>Bitiş<input required type="date" name="end" defaultValue={today}/></label>
- <label>Biçim<select name="format"><option value="pdf">PDF</option><option value="csv">CSV</option></select></label>
- <button disabled={busy}>{busy?"Hazırlanıyor…":"Raporu indir"}</button></form><p role="status">{result}</p>{error&&<p role="alert">{error}</p>}</section>
-}
-type Finding={raw_id:number,src_ip:string,training:number,reason:string,score:number,occurred_at:string}
-type Analysis={latest:Finding|null,findings:Finding[],ips:{src_ip:string,events:number,location:string|null,reputation:number|null,first:string,last:string}[]}
-function Insights(){
- const [data,set]=useState<Analysis>(),[error,fail]=useState("")
- useEffect(()=>{
- const update=()=>api<Analysis>("insights").then(x=>{set(x);fail("")}).catch(e=>fail(message(e)))
- void update()
- let socket:WebSocket,timer:number,done=false
- function start(){
- socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/live")
- socket.onmessage=()=>{void update();window.dispatchEvent(new Event("alertsChanged"))}
- socket.onclose=()=>{if(!done)timer=window.setTimeout(start,4000)}
- }
- start()
- return()=>{done=true;clearTimeout(timer);socket.close()}
- },[])
- return <details><summary>Anomali analizi ve IP istihbaratı</summary>{error&&<p role="alert">{error}</p>}
- {!data?!error&&"Yükleniyor…":<>
- <h3>Anomali modeli · Son 30 bulgu</h3>
- {!data.latest?"Henüz analiz edilmiş olay yok.":data.latest.training<48?"Model bekliyor · "+data.latest.training+"/48 geçmiş IP-saat örneği":"Eğitim örneği · "+data.latest.training}
- {!data.findings.length&&<p>Bulgu yok.</p>}
- {data.findings.map(f=><p key={f.raw_id}>#{f.raw_id} · {f.occurred_at.slice(0,10)} · {f.src_ip||"IP yok"} · Sapma {f.score} · {f.reason}</p>)}
- <h3>IP geçmişi · En çok olay görülen 20 kaynak</h3>
- {!data.ips.length&&"IP kaydı yok."}
- {data.ips.map((x,i)=><p key={i}>{x.src_ip} · {x.events} olay · {x.first.slice(0,10)} – {x.last.slice(0,10)} · Konum {x.location??"bilinmiyor"} · İtibar riski {x.reputation??"bilinmiyor"}</p>)}
- </>}</details>
-}
-import "./soc.css";
-
-
-
-
-function showCodes(codes:string[]){
-  alert("Her kod tek kullanımlıktır. Şimdi güvenli bir yere kaydedin. Tekrar gösterilmeyecek.\n\n"+codes.join("\n"))
-}

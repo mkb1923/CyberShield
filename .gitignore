@@ -6,7 +6,32 @@ __pycache__/
 .ruff_cache/
 .venv/
 *.pyc
+.env.*
+!.env.example
+*.log
+logs/
+*.db
+*.sqlite
+*.sqlite3
+dump.rdb
+*.rdb
+.coverage
+coverage/
+htmlcov/
+.mypy_cache/
+.idea/
+.vscode/
+.DS_Store
+tests/e2e/node_modules/
+*.pem
+*.key
 
-/tls/
+# Synthetic connector samples are part of the source (RFC 5737 data only).
+!samples/connectors/*.log
+
+# Backups and key material from scripts/backup-stack.* must never be committed.
+backups/
 *.dump
-*.sqlite*
+keys.tgz
+roles.sql
+*.bundle

@@ -1,0 +1,53 @@
+# Starting thresholds; tune them to your own baseline (docs/OBSERVABILITY.md).
+groups:
+  - name: cybershield
+    rules:
+      - alert: CyberShieldDown
+        expr: up{job="cybershield"} == 0 or cybershield_up == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "API unreachable or database/cache down", runbook: "docs/OBSERVABILITY.md#api-down"}
+      - alert: CyberShieldNoWorkers
+        expr: cybershield_worker_instances == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "No worker heartbeat for 60 s; ingestion is not processed", runbook: "docs/OBSERVABILITY.md#no-workers"}
+      - alert: CyberShieldQueueBacklog
+        expr: cybershield_queue_oldest_seconds > 600
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Oldest queued batch is older than 10 minutes", runbook: "docs/OBSERVABILITY.md#queue-backlog"}
+      - alert: CyberShieldDeadLetters
+        expr: increase(cybershield_worker_batches_total{result="failed"}[30m]) > 0
+        labels: {severity: warning}
+        annotations: {summary: "Batches moved to the dead-letter state", runbook: "docs/OBSERVABILITY.md#dead-letters"}
+      - alert: CyberShieldExpiredLeases
+        expr: cybershield_queue_lease_expired > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Expired leases not recovered for 5 minutes", runbook: "docs/OBSERVABILITY.md#expired-leases"}
+      - alert: CyberShieldHighErrorRate
+        expr: sum(rate(cybershield_http_requests_total{status="5xx"}[5m])) / clamp_min(sum(rate(cybershield_http_requests_total[5m])), 1e-9) > 0.02
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "More than 2% of API requests fail with 5xx", runbook: "docs/OBSERVABILITY.md#errors"}
+      - alert: CyberShieldSlowApi
+        expr: histogram_quantile(0.95, sum by (le) (rate(cybershield_http_request_duration_ms_bucket[5m]))) > 1000
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "API p95 latency above 1 s", runbook: "docs/OBSERVABILITY.md#latency"}
+      - alert: CyberShieldRollupsStale
+        expr: cybershield_rollup_stale_orgs > 0
+        for: 15m
+        labels: {severity: info}
+        annotations: {summary: "Dashboards use the slower raw-event fallback", runbook: "docs/OBSERVABILITY.md#rollups"}
+      - alert: CyberShieldLineErrors
+        expr: cybershield_ingest_line_errors_last_hour / clamp_min(cybershield_ingest_lines_last_hour, 1) > 0.2
+        for: 15m
+        labels: {severity: info}
+        annotations: {summary: "More than 20% of input lines rejected", runbook: "docs/OBSERVABILITY.md#line-errors"}
+      - alert: CyberShieldIngestLag
+        expr: cybershield_ingest_lag_seconds > 300
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Ingestion pending for over five minutes", runbook: "docs/OPERATIONS.md#v12"}

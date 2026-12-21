@@ -1,8 +1,8 @@
 # CyberShield | Proje günlüğü
 
-**Durum** · B kodu ayrı kopyada. Docker kabulü ve canlı yükseltme bekliyor.
+**Durum** • 17 Aralık 2026. İki düzeltme ve 6. aşamanın kodu tamamlandı. Gerçek servislerle kabul testi bekliyor.
 
-**Doğrulama** • Kullanıcı önceki sürümün Docker’da çalıştığını ve saldırı senaryosunu tespit ettiğini bildirdi. Bu sürüm için yerel test kapsamı en altta.
+**Bekleyen doğrulama** • Docker ortamında PostgreSQL, Redis, Nginx, worker, 007 yükseltmesi ve tarayıcı süresi ile uzak CI sonuçları.
 ## Önerilen mimari
 
 İlk kurulum tek şirket için. Docker Compose ile web, API, worker, PostgreSQL ve Redis çalışır. Tek seferlik migration işi şemayı hazırlar. İlk açılışta yerel sırlar otomatik üretilip kalıcı birimde saklanır. İlk yönetici yerel kurulum komutuyla oluşturulur.
@@ -142,42 +142,3 @@ Kabul testi temiz kurulumda docker compose up ile başlatmayı, sentetik log gö
 - Menü geniş ekranda altı sütun kullanır. 850 px ve altında satır kaydırır.
 - tests/e2e/run.sh temiz Compose projesinde PostgreSQL 16 ve Redis 7 ile oturum, yetki ve Playwright akışını çalıştırır. live.mjs menü hizasını ve sentetik girişlerden panele 10 saniye sınırını denetler. CI sürüm etiketlerinde kurulum paketi üretir. README yükseltme ve test adımlarını içerir.
 - Yerel sonuçlar • SQLite ve fakeredis ile 42/42 pytest geçti. Bir AnyIO uyarısı var. Ruff, TypeScript, Vite ve Node sözdizimi kontrolü geçti. Docker CLI yok. Gerçek servisler, Chromium yerleşimi, canlı süre ve uzak CI doğrulanmadı. 6. aşamada duruldu.
-
-## Bölüm A · 17 Aralık 2026
-
-- Referans görseli arşivde veya mesajda görünmedi. Kullanıcının yazılı tarifinden hareketle Türkçe, yoğun bir güvenlik paneli hazırlandı. Menü bağlantıları ve mevcut roller korundu. Ham kayıt, teknik alan adı, kullanıcı girdisi ve dışa aktarım kodları değiştirilmedi.
-- Renkli simgeli önem kartları, son 24 saatin çizgi grafiği, halka dağılımı, sıralanabilir tablolar ve sağdan açılan ayrıntılar eklendi. Vaka notu, atama, durum, kanıt, bildirim, filtreler ve rapor indirme korundu. Boş, yükleniyor ve hata durumları gözden geçirildi. Rapor yanıtına kayıt sayısı eklendi.
-- Natural Earth sınırları çevrimdışı çalışır. Mevcut API en riskli beş aktif IP’yi sağlar. Yerel analizde ülkesi tanınanlar ülke düzeyinde işaretlenir. Konum tahmin edilmez. Şema değişikliği veya veri taşıma yok.
-- Pytest 42/42, Ruff kontrol ve biçim, TypeScript ve Vite üretim derlemesi geçti. Bir AnyIO kullanımdan kaldırma uyarısı var.
-- Playwright ve Edge ile geçici SQLite, fakeredis, FastAPI ve worker üzerinde sınandı. Test girişleri yalnızca izole ortama gönderildi. 1440 px menü, canlı alarm (son koşu 2,42 saniye), iki puanla çift yönlü sıralama, ülke işareti, grafikler, yan panel, vaka bağlantısı, altı sayfa, 390 px ekran, ağ hatası ve yeniden arama geçti.
-- Yerel Docker CLI yok. Bu sürüm gerçek PostgreSQL, Redis, Nginx ve uzak CI ile tekrar denenmedi. Çalışan kurulum ve mevcut veriler üzerinde işlem yapılmadı. Bölüm A sonunda duruldu.
-
-## B · İzole kopya
-- 1. Kartların altında alarm tablosu. TypeScript geçti.
-- 2. Dosya ve Windows Event Log ajanı. Kesinti ve yeniden başlatma testi geçti. Gerçek kanal denenmedi.
-- 3. Nginx üç kural testi geçti.
-- 4. Vaka içindeki ortak IP zaman çizelgesi Linux ve Nginx testi geçti. Bağımsız vaka kimlikleri korunur.
-- 5. Altı kural için olası ATT&CK etiketi ve öneriler. TypeScript geçti.
-- 6. Liste eşleşmesi ve güvenilen IP önceliği geçti. Dosyadan çevre ayarı üretilebilir.
-- 7. Kapalı varsayılan, kritik filtre ve tekrarsız gönderim taklit HTTPS ile geçti.
-- 8. TOTP kurulum, zorunluluk, giriş ve tekrar engeli geçti. 008 gerekli.
-- 9. Kuyruk, işleyici sinyali ve kaynak türü sessizliği testi geçti.
-- 10. Nginx 1.28 yapılandırması geçici sertifika, yerel port ve test köküyle HTTPS 200. PostgreSQL 16.10 geçiş fonksiyonları ve pg_dump/pg_restore ile ayrı veritabanında 16 tablo eşleşti. Compose denenmedi.
-
-### Son tekrar
-47/47 pytest (SQLite ve fakeredis, bir AnyIO uyarısı), 1/1 ajan testi, Ruff kontrol ve biçim, TypeScript, Vite ve live.mjs sözdizimi geçti. Nginx HTTPS 200 ve PostgreSQL 16.10 ayrı veritabanına geri yükleme tekrar geçti. 001–008 fonksiyonları doğrudan çalıştırıldı, 16 tablo ve başlangıç verisi karşılaştırıldı. Üretim kayıtları kullanılmadı.
-Docker CLI bulunamadı. Compose, gerçek Redis, Docker yedek sarmalayıcısı, tarayıcı E2E, gerçek Windows kanalı, Linux hizmeti, dış webhook ve canlı sertifika doğrulanmadı. Kaynak türü bazında sağlık, ortak zaman çizelgesi ve ajan teslim sınırları için KURULUM-B.md dosyasına bakın. Canlı sisteme uygulanmadı.
-
-## 17 Aralık 2026 · Madde 1 tamamlandı
-- 008 sonrasında yeni 009 migration gerekir. Mevcut TOTP kayıtları korunur. Yeni kurulumda 8 adet tek kullanımlık 128 bit kod bir kez gösterilir. Yalnız SHA-256 özetleri saklanır. Parola ile birlikte TOTP alanına girilir. Kullanılan kod silinir ve önceki oturumlar kapatılır.
-- Mevcut kullanıcılar Kurtarma bölümünden kendi parolası ve yeni TOTP ile kod üretir. Yönetici bu işlemde kullanıcı adını boş bırakır. Yenileme önceki kodların tamamını geçersiz kılar.
-- Yönetici Kurtarma bölümünde kendi parolası ve hedef kullanıcı adıyla sıfırlar. Sunucu terminalinde proje dizininde docker compose exec api python -m app.reset_totp KULLANICI_ADI çalıştırılır. Önce hesap sahibinin kimliğini doğrulayın. İki yöntem de denetim kaydı bırakır, TOTP ve kodları siler, tüm hedef oturumlarını kapatır. Yeniden kurana kadar yalnız parola ile giriş mümkündür.
-- İzole testlerde 49 farklı backend testi geçti. İlk koşuda 45 geçti, sklearn eksikliği nedeniyle başarısız 3 analiz testi yerel ml dizini eklenince geçti. Ardından terminal ve rol testi ayrıca geçti. AnyIO uyarısı var. Ajan 1/1, Ruff, TypeScript ve Vite geçti. Projenin SQLite ve fakeredis testleri kullanıldı. Canlı veri alınmadı, performans verisi üretilmedi.
-- Docker CLI bulunamadı. 009 PostgreSQL üzerinde, Compose ve tarayıcı akışı doğrulanmadı. Canlı kurulum değiştirilmedi.
-- Kalan çalışma bütçesi nedeniyle 2–7 başlatılmadı. Sırada madde 2 var. Bir milyon gerçek olayın erişilebilirliği doğrulanmadı.
-
-## 17 Aralık 2026 · Madde 2 · Alım ve ajan kuyruğu
-- API boş veya yalnız boşluk içeren satır, geçersiz UTF-8, NUL ve 65536 karakteri aşan satır için X-Ingest-Rejection başlığında neden döndürür. Önce API'yi güncelleyin. Ajan her istekte tek kayıt yollar.
-- Ajan SQLite veritabanında rejected tablosunu otomatik oluşturur. Ham baytları, kuyruk kimliğini, sebebi ve zamanı kaydetme ile kuyruktan silme tek işlemdir. Sebep ve kimlik loglanır, gönderim sürer. 1 MiB üstü tek kayıtta 413 de kalıcıdır.
-- Bağlantı hatası, 429, 5xx, 401/403 ve belirsiz yanıtlar kuyruğu korur. Ajan yeniden dener. Süresi dolan anahtar için yeni TOKEN ile aynı durum dosyasını kullanarak ajanı yeniden başlatın.
-- Yerel ajan testleri 4/4 geçti. SQLite ve fakeredis ile tam pytest koşusu 56 geçti bildirdi, süreç çıkış kodu doğrulanamadı. Sonradan eklenen süre aşımı testi dahil 8 hedefli test geçti (toplam 57 farklı backend testi, bir AnyIO uyarısı). HTTP gönderimleri taklit edildi. Canlı kurulum değiştirilmedi.

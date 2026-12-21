@@ -1,0 +1,27 @@
+# Optional override for networks behind a TLS-inspecting proxy.
+#
+#   EXTRA_CA_FILE=/path/to/corporate-ca.pem \
+#     docker compose -f compose.yaml -f compose.ca.yaml up --build
+#
+# The CA file is passed to the image builds as a BuildKit secret: it is used
+# only while pip/npm download packages, is not stored in any image layer, and
+# certificate verification stays enabled. HTTPS_PROXY / NO_PROXY from the
+# environment are forwarded as build arguments when set.
+x-build-args: &args
+  HTTPS_PROXY: ${HTTPS_PROXY:-}
+  https_proxy: ${HTTPS_PROXY:-}
+  NO_PROXY: ${NO_PROXY:-}
+services:
+  migrate:
+    build: {context: backend, secrets: [extra_ca], args: *args, network: host}
+  api:
+    build: {context: backend, secrets: [extra_ca], args: *args, network: host}
+  worker:
+    build: {context: backend, secrets: [extra_ca], args: *args, network: host}
+  insights:
+    build: {context: backend, secrets: [extra_ca], args: *args, network: host}
+  web:
+    build: {context: frontend, secrets: [extra_ca], args: *args, network: host}
+secrets:
+  extra_ca:
+    file: ${EXTRA_CA_FILE:?set EXTRA_CA_FILE to the proxy CA bundle}

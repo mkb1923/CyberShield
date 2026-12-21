@@ -1,5 +1,6 @@
 """Run only inside the isolated CI Compose stack."""
 
+import os
 import secrets
 import json
 from urllib.request import Request, urlopen, build_opener, HTTPCookieProcessor
@@ -7,9 +8,10 @@ from urllib.error import HTTPError
 from sqlalchemy import text
 from sqlalchemy.exc import ProgrammingError
 from app.main import db, cache, add_user, Create
+from app.tenancy import scope
 
 assert cache.ping()
-with db.begin() as c:
+with scope(1), db.begin() as c:
     for privilege in ("DELETE", "UPDATE", "TRUNCATE"):
         assert not c.scalar(
             text("SELECT has_table_privilege(current_user,'audit_log',:p)"),
@@ -34,7 +36,7 @@ with db.begin() as c:
 http = build_opener(HTTPCookieProcessor())
 base = "http://web/api/"
 headers = {
-    "Origin": "http://localhost:8080",
+    "Origin": os.environ["ORIGIN"],
     "X-CSRF": "1",
     "Content-Type": "application/json",
 }

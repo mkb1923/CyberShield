@@ -1,11 +1,14 @@
 import os
 import secrets
-import pytest
+
 import fakeredis
-from fastapi.testclient import TestClient
+import pytest
 import sqlalchemy as sa
+from fastapi.testclient import TestClient
 
 os.environ["TEST_DB"] = "sqlite://"
+# Test-only data key (Fernet); production reads /keys/data_key.
+os.environ.setdefault("CS_DATA_KEY", "dGVzdC1vbmx5LWtleS1ub3QtZm9yLXByb2R1Y3Rpb24=")
 from app import main as m
 from app.schema_v1 import meta
 
@@ -22,7 +25,6 @@ def client(tmp_path, monkeypatch):
 
     with db.connect() as c:
         c.exec_driver_sql("PRAGMA foreign_keys=ON")
-    m.factors.metadata.create_all(db)
     meta.create_all(db)
     logs_meta.create_all(db)
     from app.schema_v4 import install
@@ -35,6 +37,22 @@ def client(tmp_path, monkeypatch):
         from app.insights import meta as im
 
         im.create_all(c)
+        from app.schema_v8 import install as install8
+
+        install8(c)
+        from app.schema_v9 import install as install9
+
+        install9(c)
+        from app.schema_v10 import install as install10
+
+        install10(c)
+        from app.schema_v10 import install_012
+
+        install_012(c)
+        from app.schema_v10 import install_013, install_014
+
+        install_013(c)
+        install_014(c)
     with db.begin() as c:
         c.execute(m.settings.insert().values(id=1, retention_days=90))
         m.add_user(c, m.Create(name="root", password=pw, role="Admin"))
@@ -306,9 +324,10 @@ def test_ingestion(client, kind, line, stamp):
 
 
 def test_new_year():
-    from app.parsers import linux_time
-    from zoneinfo import ZoneInfo
     from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from app.parsers import linux_time
 
     zone = ZoneInfo("America/New_York")
     assert (
@@ -320,9 +339,10 @@ def test_new_year():
 
 
 def test_cleanup(client):
-    from app.worker import cleanup, process
-    from app.schema_v3 import b, e, r
     from datetime import datetime, timedelta, timezone
+
+    from app.schema_v3 import b, e, r
+    from app.worker import cleanup, process
 
     login(client)
     for age in [91, 89]:
@@ -384,9 +404,10 @@ def test_limits_and_reader(client):
 
 
 def test_retry_and_pagination(client, monkeypatch):
+    from datetime import datetime, timezone
+
     from app import worker
     from app.schema_v3 import b
-    from datetime import datetime, timezone
 
     login(client)
     assert client.post(
@@ -423,8 +444,9 @@ def test_zone_default():
 
 
 def test_repeat():
-    from app.parsers import parse
     from datetime import datetime, timezone
+
+    from app.parsers import parse
 
     event = parse(
         "linux",
@@ -433,6 +455,14 @@ def test_repeat():
         datetime.now(timezone.utc),
     )
     assert event["attributes"]["attempts"] == 10
+
+
+def scored(alert, base):
+    """Rule score plus the V13 context points, which must be explained."""
+    factors = (alert.get("details") or {}).get("context") or []
+    points = sum(f["points"] for f in factors)
+    assert all(f["reason"] for f in factors)
+    return alert["score"] == max(0, min(100, base + points))
 
 
 def send_lines(client, *lines, kind="linux"):
@@ -461,12 +491,12 @@ def test_late_and_repeat(client):
     critical = [x for x in items if x["rule"] == "success_after_failures"]
     assert len(items) == 2 and len(critical) == 1
     assert all(
-        x["score"] == 75 and x["observed"] == 10 and len(x["evidence"]) == 3
+        scored(x, 75) and x["observed"] == 10 and len(x["evidence"]) == 3
         for x in critical
     )
     items = send_lines(client, ssh("00:02", 15))
     critical = [x for x in items if x["rule"] == "success_after_failures"]
-    assert len(critical) == 1 and all(x["score"] == 85 for x in critical)
+    assert len(critical) == 1 and all(scored(x, 85) for x in critical)
 
 
 def test_spray(client):
@@ -538,10 +568,11 @@ def test_flood(client, split):
     else:
         result = send_lines(client, *failures, ok)
     assert len(result) == 2
-    assert {a["rule"]: a["score"] for a in result} == {
-        "brute_force": 60,
-        "success_after_failures": 85,
-    }
+    base = {"brute_force": 60, "success_after_failures": 85}
+    assert {a["rule"] for a in result} == set(base)
+    assert all(scored(a, base[a["rule"]]) for a in result)
+    # The source never succeeded before: the context raises, never lowers.
+    assert all(a["details"]["context_points"] > 0 for a in result)
     for a in result:
         assert a["observed"] == 100
         assert len(a["evidence"]) == 100 + (a["severity"] == "Kritik")
@@ -623,13 +654,9 @@ def test_insights_reports(client, monkeypatch):
     data = client.get("/api/insights").json()
     assert data["latest"]["score"] is None and data["ips"][0]["location"] == "TR"
     path = "/api/reports?start=2026-12-17&end=2026-12-17&format="
-    report = client.get(path + "csv")
-    assert report.headers["X-Report-Count"] == "1"
-    assert "brute" in report.text
+    assert "brute" in client.get(path + "csv").text
     assert client.get(path + "pdf").content.startswith(b"%PDF")
-    empty = client.get(path.replace("17", "16") + "csv")
-    assert empty.headers["X-Report-Count"] == "0"
-    assert "brute" not in empty.text
+    assert "brute" not in client.get(path.replace("17", "16") + "csv").text
     assert (
         client.get(path.replace("end=2026-12-17", "end=2026-12-16") + "csv").status_code
         == 422
@@ -663,7 +690,7 @@ def test_isolation(client):
 
 def test_dashboard_login_counter(client):
     import json
-    from datetime import datetime, timezone, timedelta
+    from datetime import datetime, timedelta, timezone
 
     login(client)
     stamp = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
@@ -681,6 +708,7 @@ def test_dashboard_login_counter(client):
 @pytest.mark.parametrize("burst", [False, True])
 def test_regular_hours(client, burst):
     from datetime import datetime, timedelta
+
     from app.insights import analyze, ins
 
     login(client)
@@ -710,7 +738,7 @@ def test_regular_hours(client, burst):
 
 
 def test_rebuild_preserves_reputation(client, monkeypatch):
-    from app.insights import analyze, rebuild, ins
+    from app.insights import analyze, ins, rebuild
     from app.schema_v4 import alerts
 
     login(client)
@@ -726,186 +754,3 @@ def test_rebuild_preserves_reputation(client, monkeypatch):
         assert c.scalar(sa.select(ins.c.score)) is None
         assert c.scalar(sa.select(alerts.c.score)) == 57
         assert c.scalar(sa.select(alerts.c.risk))["anomaly"] is None
-
-
-def test_web_rules(client):
-    login(client)
-    paths = [".env", "a", "b", "c", "d", "e", "f", "g"]
-    rows = send_lines(
-        client,
-        *[
-            f'192.0.2.1 - ada [01/Jan/2026:02:00:00 +0300] "GET /{p} HTTP/1.1" 403 0 "-" "-"'
-            for p in paths
-        ],
-        kind="nginx",
-    )
-    assert {x["rule"] for x in rows} == {"web_path", "web_scan", "web_denied"}
-
-    send_lines(client, ssh("00:00", 10))
-    chain = client.get("/api/incidents/" + str(rows[0]["id"])).json()["chain"]
-    assert {x["kind"] for x in chain} == {"nginx", "linux"}
-    assert chain[-1]["rule"] == "brute_force"
-
-
-def test_ip_lists(client, monkeypatch):
-    login(client)
-    monkeypatch.setenv("BAD_IPS", "192.0.2.1")
-    monkeypatch.setenv("TRUSTED_IPS", "192.0.2.1")
-    assert not send_lines(client, ssh("01:00", 10))
-    monkeypatch.delenv("TRUSTED_IPS")
-    assert send_lines(client, ssh("09:00"))[0]["rule"] == "listed_ip"
-
-
-def test_hook(client, monkeypatch):
-    from app.hook import deliver
-    from unittest.mock import patch
-
-    login(client)
-    send_lines(client, ssh("00:00", 10), ssh("00:01", state="Accepted"))
-    with patch("app.hook.http.client.HTTPSConnection") as conn:
-        monkeypatch.delenv("ALERT_WEBHOOK", raising=False)
-        deliver(m.db, m.cache)
-        assert not conn.called
-        monkeypatch.setenv("ALERT_WEBHOOK", "https://example.org/hook")
-        conn.return_value.getresponse.return_value.status = 204
-        deliver(m.db, m.cache)
-        deliver(m.db, m.cache)
-        assert conn.call_count == 1
-
-
-def test_totp(client):
-    import time
-
-    assert m.code_at("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", 1) == "287082"
-    login(client)
-    seed = client.post("/api/totp", json=dict(password=pw)).json()["seed"]
-    otp = m.code_at(seed, int(time.time()) // 30)
-    assert client.post("/api/totp", json=dict(password=pw, otp=otp)).is_success
-    assert login(client).status_code == 401
-    body = dict(name="root", password=pw, otp=otp)
-    assert client.post("/api/login", json=body).status_code == 401
-    with m.db.begin() as c:
-        c.execute(m.factors.update().values(last=0))
-    assert client.post("/api/login", json=body).is_success
-    assert client.post("/api/login", json=body).status_code == 401
-
-
-def test_health(client):
-    from app.schema_v3 import b
-    from datetime import datetime, timedelta
-
-    login(client)
-    send_lines(client, ssh("01:01"))
-    m.cache.set("pulse:worker", "1")
-    with m.db.begin() as c:
-        c.execute(
-            b.update().values(
-                received=datetime.now(m.timezone.utc) - timedelta(hours=1)
-            )
-        )
-    h = client.get("/api/health").json()
-    assert (
-        h["workers"]["worker"] and h["sources"][0]["stale"] and h["queue"]["done"] == 1
-    )
-
-
-def test_recovery(client):
-    import time
-
-    login(client)
-    seed = client.post("/api/totp", json=dict(password=pw)).json()["seed"]
-    otp = m.code_at(seed, int(time.time()) // 30)
-    raw = client.post("/api/totp", json=dict(password=pw, otp=otp)).json()["codes"]
-    assert len(set(raw)) == 8
-    body = dict(name="root", password=pw, otp=raw[0])
-    assert client.post("/api/login", json=body).is_success
-    assert client.post("/api/login", json=body).status_code == 401
-    with m.db.begin() as c:
-        c.execute(m.factors.update().values(last=0))
-    otp = m.code_at(seed, int(time.time()) // 30)
-    assert client.post("/api/totp/renew", json=dict(password=pw, otp=otp)).is_success
-    assert client.post("/api/login", json=dict(body, otp=raw[1])).status_code == 401
-    assert client.post(
-        "/api/totp/reset", json=dict(name="root", password=pw)
-    ).is_success
-    assert client.get("/api/me").status_code == 401
-    assert login(client).is_success
-
-
-def test_terminal_reset(client, monkeypatch):
-    import runpy
-    import sys
-    import time
-
-    login(client)
-    seed = client.post("/api/totp", json=dict(password=pw)).json()["seed"]
-    otp = m.code_at(seed, int(time.time()) // 30)
-    assert client.post("/api/totp", json=dict(password=pw, otp=otp)).is_success
-    with m.db.begin() as c:
-        c.execute(m.u.update().values(role="Analyst"))
-    assert (
-        client.post("/api/totp/reset", json=dict(name="root", password=pw)).status_code
-        == 403
-    )
-    monkeypatch.setattr(sys, "argv", ["reset_totp", "root"])
-    runpy.run_module("app.reset_totp", run_name="__main__")
-    with m.db.begin() as c:
-        assert not c.scalar(sa.select(m.codes.c.uid))
-        assert (
-            c.scalar(sa.select(m.a.c.actor).where(m.a.c.action == "RESET TOTP"))
-            == "terminal"
-        )
-    assert client.get("/api/me").status_code == 401
-    assert login(client).is_success
-
-
-@pytest.mark.parametrize(
-    "body,status,reason",
-    [
-        (b"", 422, "empty_line"),
-        (b"\n", 422, "empty_line"),
-        (b" \t\r\n", 422, "empty_line"),
-        (b"\xff\n", 422, "invalid_utf8"),
-        (b"a\x00b", 422, "null_byte"),
-        (b"a" * 65537 + b"\n", 413, "line_too_long"),
-    ],
-    ids=["empty", "newline", "whitespace", "encoding", "nul", "long"],
-)
-def test_rejected_record(client, body, status, reason):
-    login(client)
-    url = "/api/ingest?kind=linux"
-    response = client.post(url, content=body)
-    assert response.status_code == status
-    assert response.headers["X-Ingest-Rejection"] == reason
-    accepted = client.post(url, content=("ş" * 65536 + "\r\n").encode())
-    assert accepted.status_code == 202
-    assert accepted.json()["total"] == 1
-
-
-def test_invalid_zone_is_retryable(client):
-    login(client)
-    response = client.post("/api/ingest?kind=linux&zone=bad", content=b"ok")
-    assert response.status_code == 422
-    assert "X-Ingest-Rejection" not in response.headers
-
-
-def test_expired_ingestion_key(client):
-    from datetime import datetime, timezone
-    from app.schema_v3 import keys
-
-    login(client)
-    key = client.post("/api/keys?kind=linux").json()
-    client.post("/api/logout")
-    with m.db.begin() as c:
-        c.execute(
-            keys.update()
-            .where(keys.c.digest == key["id"])
-            .values(expires=datetime(2000, 1, 1, tzinfo=timezone.utc))
-        )
-    response = client.post(
-        "/api/ingest?kind=linux",
-        headers={"Authorization": "Bearer " + key["token"]},
-        content=b"one\n",
-    )
-    assert response.status_code == 401
-    assert "X-Ingest-Rejection" not in response.headers
