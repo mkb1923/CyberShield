@@ -229,7 +229,7 @@ export type Alert = {
   last_seen: string;
   risk: { ip_reputation: number | null; anomaly: number | null; weight: number; excess: number };
   risk_now: Risk;
-  details: { anomaly_score?: number; coverage_pct?: number; history_days?: number; learning_days?: number; evidence?: {alert_id:number; first:string; last?:string; source:string; rule:string}[]; explanation?: string; signatures?: string[]; samples?: string[]; intel?: string } | null;
+  details: { evidence_truncated?:boolean; raw_links_truncated?:boolean; group_count?:number; anomaly_score?: number; coverage_pct?: number; history_days?: number; learning_days?: number; evidence?: {alert_id:number; first:string; last?:string; source:string; rule:string}[]; explanation?: string; signatures?: string[]; samples?: string[]; intel?: string } | null;
   mitre: Mitre[];
   recommendations: string[];
   evidence: number[];

@@ -7,7 +7,7 @@ import { RequestAction } from "./Incidents";
 type Action = { id: number; title: string; action: string; target: string | null; status: string; dry_run: boolean; reason: string; requested_by: string; requested_at: string; decided_by: string | null; decided_at: string | null; incident: number | null; alert: number | null; result: Record<string, unknown> | null };
 type Page = { items: Action[]; total: number; page: number; size: number; pending: number; dry_run: boolean };
 type Policy = { id: number; name: string; enabled: boolean; action: string; title: string; disruptive: boolean; min_severity: string; min_confidence: number; rules: string[]; updated_by: string | null };
-type Settings = { dry_run: boolean; protected_networks: string[] };
+type Settings = { stop: {active:boolean; actor?:string; reason?:string; at?:string}; dry_run: boolean; protected_networks: string[] };
 
 function Policies({ admin }: { admin: boolean }) {
   const { data, error, reload } = useResource<Policy[]>("response/policies", [], false);
@@ -98,6 +98,7 @@ function Policies({ admin }: { admin: boolean }) {
 function Mode({ reloadAll }: { reloadAll: () => void }) {
   const { data, error, reload } = useResource<Settings>("response/settings", [], false);
   const confirm = useConfirm();
+  const [reason, setReason] = useState("");
   const [nets, setNets] = useState<string>();
   return (
     <Panel title={ui("Yanıt modu ve kilitlenme koruması")} tip={ui("Korunan ağlar, tespit izin listesi ve son 7 günde CyberShield'a giriş yapılan IP'ler hiçbir zaman kısıtlanamaz.")}>
@@ -110,7 +111,18 @@ function Mode({ reloadAll }: { reloadAll: () => void }) {
                 {ui("Mod:")} <b className={s.dry_run ? "ok" : "warn"}>{s.dry_run ? ui("Dry-run (simülasyon)") : ui("Etkin")}</b>
               </p>
               <p className="muted">{s.dry_run ? ui("Politikalar yalnız ne yapılacağını kaydeder; hiçbir değişiklik uygulanmaz.") : ui("Yıkıcı olmayan eylemler uygulanır; IP kısıtlaması ve hesap koruması Admin onayı bekler.")}</p>
-              <button
+              <form className="stack" onSubmit={e=>{
+                e.preventDefault();
+                const label = ui(s.stop.active ? "corr.resume" : "corr.stop");
+                confirm.ask({title:label,body:<p>{reason}</p>,confirm:label,danger:true,run:async()=>{
+                  await call("response/stop","PUT",{active:!s.stop.active, reason}); setReason(""); await reload(); reloadAll();
+                }});
+              }}>
+                {s.stop.active && <strong role="alert" className="error">{ui("corr.stop")} · {s.stop.actor} · {s.stop.reason}</strong>}
+                <label>{ui("Gerekçe")}<input name="stop_reason" minLength={3} maxLength={250} required value={reason} onChange={e=>setReason(e.target.value)} /></label>
+                <button className="danger" disabled={reason.trim().length<3}>{s.stop.active?ui("corr.resume"):ui("corr.stop")}</button>
+              </form>
+              <button disabled={s.stop.active}
                 className={s.dry_run ? "danger" : "primary"}
                 onClick={() =>
                   confirm.ask({

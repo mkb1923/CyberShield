@@ -424,6 +424,7 @@ const SAMPLE_EVENTS = JSON.stringify(Array.from({ length: 10 }, (_, i) => ({ occ
 
 function RuleEditor({ initial, done }: { initial?: CustomRule; done: () => void }) {
   const [text, setText] = useState(JSON.stringify(initial?.definition || TEMPLATE, null, 2));
+  const [yaml,setYaml]=useState("");
   const [events, setEvents] = useState(SAMPLE_EVENTS);
   const [out, setOut] = useState("");
   const [error, setError] = useState("");
@@ -433,6 +434,17 @@ function RuleEditor({ initial, done }: { initial?: CustomRule; done: () => void 
   return (
     <div className="grid g2">
       <div className="stack">
+        <details>
+          <summary>Sigma · YAML</summary>
+          <input type="file" accept=".yaml,.yml" onChange={async e=>{
+            const f=e.target.files?.[0]; if(!f)return;
+            if(f.size>32768){setError("32 KiB");return;} setYaml(await f.text());
+          }} />
+          <textarea name="sigma" className="mono" rows={9} maxLength={32768} value={yaml} onChange={e=>setYaml(e.target.value)} />
+          <button type="button" className="ghost" onClick={async()=>{
+            setError("");try {setText(JSON.stringify(await call("rules/sigma/preview","POST",yaml),null,2));setOut("");}catch(e){setError(msg(e));}
+          }}>{ui("Doğrula")} → JSON</button>
+        </details>
         <Field label={ui("Kural tanımı (bildirimsel JSON, çalıştırılabilir kod kabul edilmez)")}><textarea className="mono" rows={18} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} /></Field>
         <form className="inline" onSubmit={async (e) => {
           e.preventDefault();

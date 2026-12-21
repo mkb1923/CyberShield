@@ -14,7 +14,7 @@ from tests.test_v9 import ingest
 def test_ui(client):  # noqa: F811
     from playwright.sync_api import sync_playwright
 
-    assert m.origin == "http://127.0.0.1:18085"
+    assert m.origin == "http://127.0.0.1:18086"
     login(client)
     enable(client)
     ingest(
@@ -41,7 +41,7 @@ def test_ui(client):  # noqa: F811
 
     server = uvicorn.Server(
         uvicorn.Config(
-            site, host="127.0.0.1", port=18085, log_level="error", lifespan="off"
+            site, host="127.0.0.1", port=18086, log_level="error", lifespan="off"
         )
     )
     thread = threading.Thread(target=server.run, daemon=True)
@@ -65,6 +65,22 @@ def test_ui(client):  # noqa: F811
             page.locator("[name=name]").first.wait_for(state="hidden")
             page.goto(m.origin + "/#rules")
             assert page.locator("[name=behavior_weight]").input_value() == "5"
+            assert page.locator("[name=pressure_minutes]").input_value() == "60"
+            page.locator(".pagehead .tools button").first.click()
+            page.locator("summary", has_text="Sigma").click()
+            page.fill(
+                "[name=sigma]",
+                "title: Example\nname: demo_rule\nlogsource: {category: normalized}\ndetection:\n  selection: {User: user1}\n  condition: selection",
+            )
+            page.locator("details button", has_text="JSON").click()
+            page.wait_for_function(
+                """() => document.querySelector('textarea[rows="18"]').value.includes('demo_rule')"""
+            )
+            page.goto(m.origin + "/#response")
+            page.fill("[name=stop_reason]", "Offline drill")
+            page.locator("form:has([name=stop_reason]) button").click()
+            page.locator("dialog[open] button").last.click()
+            page.locator("strong[role=alert]", has_text="Offline drill").wait_for()
             page.goto(m.origin + "/#threats")
             page.locator("tr.clickable").first.wait_for()
             for btn in page.locator("button.detail-toggle").all():

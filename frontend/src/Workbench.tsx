@@ -431,10 +431,10 @@ export function ComplianceWorkspace({ admin }: { admin: boolean }) {
 }
 
 /* ---------- Correlation V4 settings and rule quality ---------- */
-type CorrCfg = { cooldown_minutes: number; min_active_days: number; host_baseline: number; behavior_weight: number;  enabled: string[]; window_hours: number; accounts_threshold: number; admin_threshold: number; risk_threshold: number; recurring_days: number; recurring_threshold: number; baseline_days: number; baseline_factor: number; baseline_min: number; available: { rule: string; title: string }[] };
+type CorrCfg = { pressure_minutes: number; pressure_failures: number; pressure_followup: number; pressure_peers: number;  cooldown_minutes: number; min_active_days: number; host_baseline: number; behavior_weight: number;  enabled: string[]; window_hours: number; accounts_threshold: number; admin_threshold: number; risk_threshold: number; recurring_days: number; recurring_threshold: number; baseline_days: number; baseline_factor: number; baseline_min: number; available: { rule: string; title: string }[] };
 type Quality = { items: { rule: string; title?: string; triggers: number; reviewed: number; confirmed: number; false_positive_reports: number; analyst_precision: number | null; suppressed: number; deduplicated: number }[]; qualifier?: string; sample_note?: string };
 type Supp = { id: number; rule: string; dimension: string; group_key: string; reason: string; created_by: string; until: string; hits: number };
-const NUMS = ["cooldown_minutes", "min_active_days", "host_baseline", "behavior_weight", "window_hours", "accounts_threshold", "admin_threshold", "risk_threshold", "recurring_days", "recurring_threshold", "baseline_days", "baseline_factor", "baseline_min"] as const;
+const NUMS = ["pressure_minutes", "pressure_failures", "pressure_followup", "pressure_peers", "cooldown_minutes", "min_active_days", "host_baseline", "behavior_weight", "window_hours", "accounts_threshold", "admin_threshold", "risk_threshold", "recurring_days", "recurring_threshold", "baseline_days", "baseline_factor", "baseline_min"] as const;
 
 export function CorrelationPanel({ admin }: { admin: boolean }) {
   const cfg = useResource<CorrCfg>("correlations/config", [], false);
@@ -455,7 +455,7 @@ export function CorrelationPanel({ admin }: { admin: boolean }) {
           }}>
             <fieldset disabled={!admin}>
               <div className="checks">
-                {cfg.data.available.map((x) => <label key={x.rule} className="check"><input type="checkbox" name={"r_" + x.rule} defaultChecked={cfg.data!.enabled.includes(x.rule)} /> {ui(x.title)}</label>)}
+                {cfg.data.available.map((x) => <label key={x.rule} className="check"><input type="checkbox" name={"r_" + x.rule} defaultChecked={cfg.data!.enabled.includes(x.rule)} /> {x.rule === "auth_pressure" ? ui("corr.pressure") : ui(x.title)}</label>)}
               </div>
               <div className="grid3">
                 {NUMS.map((k) => <label key={k}>{t(("corr." + k) as "corr.window_hours")}<input type="number" step={k === "baseline_factor" ? 0.5 : 1} name={k} defaultValue={cfg.data![k]} /></label>)}

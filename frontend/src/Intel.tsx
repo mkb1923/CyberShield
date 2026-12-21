@@ -6,7 +6,7 @@ import { Empty, Field, Pager, Panel, Sev, State, View, useConfirm } from "./ui";
 type Ioc = { id: number; kind: string; value: string; provenance: string; source: string; confidence: number; severity: string; description: string | null; active: boolean; created_by: string; expires: string | null; hits: number; last_seen: string | null };
 type Page = { items: Ioc[]; total: number; page: number; size: number };
 type Asset = { id: number; kind: string; value: string; criticality: string; label: string | null };
-type Mitre = { techniques: { id: string; name: string; tactic: string; rules: string[]; alerts: number }[]; mapping: string };
+type Mitre = { catalog_version?:string; source?:string; techniques: { configured_rules:string[]; revoked?:boolean; deprecated?:boolean; description?:string; id: string; name: string; tactic: string; rules: string[]; alerts: number }[]; mapping: string };
 type Sources = { sources: { name: string; provenance: string; configured: boolean }[]; counts: { provenance: string; source: string; active: number }[]; external: boolean };
 type IpContext = {
   ip: string;
@@ -113,6 +113,7 @@ function Indicators({ canEdit }: { canEdit: boolean }) {
             <select name="kind">
               <option value="ip">{ui("IP")}</option>
               <option value="network">{ui("Ağ (CIDR)")}</option>
+              <option value="sha256">SHA-256</option><option value="sha1">SHA-1</option><option value="md5">MD5</option>
               <option value="domain">{ui("Alan adı")}</option>
               <option value="url">{ui("URL parçası")}</option>
               <option value="user_agent">{ui("User-Agent")}</option>
@@ -313,9 +314,12 @@ export default function Intel({ role, route }: { role: string; route: string }) 
         </div>
       </div>
       <IpLookup key={ip} initial={ip} />
+      {role !== "Viewer" && <History />}
+      {role === "Admin" && <CatalogTools reload={mitre.reload} />}
       <Indicators canEdit={role !== "Viewer"} />
       <div className="grid g2">
         <Panel title={ui("MITRE ATT&CK kapsamı")} tip={ui("Kurallara elle atanmış teknikler ve bu tekniklere bağlı alarm sayıları. Sezgisel sınıflandırmadır.")}>
+          {mitre.data?.catalog_version && <p>{mitre.data.source} · {mitre.data.catalog_version}</p>}
           <View data={mitre.data} error={mitre.error} retry={mitre.reload}>
             {(d) => (
               <table className="table compact">
@@ -330,7 +334,9 @@ export default function Intel({ role, route }: { role: string; route: string }) 
                   {d.techniques.map((t) => (
                     <tr key={t.id}>
                       <td>
-                        <b className="mono">{t.id}</b> {t.name}
+                        <details><summary><b className="mono">{t.id}</b> {t.name} · {ui("Etkin")} {t.configured_rules.length}</summary>
+                          <p>{t.description}</p><small>{t.configured_rules.join(", ")}</small>
+                        </details>
                       </td>
                       <td>{t.tactic}</td>
                       <td>{t.alerts}</td>
@@ -374,3 +380,62 @@ export default function Intel({ role, route }: { role: string; route: string }) 
 }
 
 const ASSET_KINDS: Record<string, string> = { account: ui("Hesap"), host: ui("Sunucu"), ip: "IP", network: ui("Ağ") };
+
+type Observation = { at:string; alert:number; incident:number; rule:string; score:number; decayed:number; factors:{factor:string;value:number;text:string}[] };
+function History(){
+  const [data,setData]=useState<{items:Observation[];truncated:boolean}>();
+  const [error,setError]=useState("");
+  return <Panel title={ui("corr.history")}>
+    <form className="inline" onSubmit={async e=>{
+      e.preventDefault(); setError(""); setData(undefined);
+      const params=new URLSearchParams(Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>);
+      try {setData(await call("risk/history?"+params));}catch(e){setError((e as Error).message);}
+    }}>
+      <select aria-label={ui("Tür")} name="kind">{["account","host","src_ip","asset"].map(x=><option key={x}>{x}</option>)}</select>
+      <input name="value" aria-label={ui("Değer")} maxLength={255} required />
+      <button className="primary">{ui("Ara")}</button>
+    </form>
+    {error && <p role="alert">{error}</p>}
+    {data && <div className="observations">
+      <b>{data.items.length} {data.truncated && ui("corr.partial")}</b>
+      {data.items.map((x,i)=><details key={i}>
+        <summary>{dt(x.at)} · {x.rule} #{x.alert} · <meter min={0} max={100} value={x.score}/> {x.score} → {x.decayed}</summary>
+        <a href={"#incidents/"+x.incident}>#{x.incident}</a>
+        {x.factors.map(f=><p key={f.factor}>{f.value} · {f.text}</p>)}
+      </details>)}
+    </div>}
+  </Panel>;
+}
+
+function CatalogTools({reload}:{reload:()=>unknown}){
+  const [message,setMessage]=useState("");
+  const [list,setList]=useState<string>();
+  return <details>
+    <summary>ATT&CK · {ui("corr.allow")}</summary>
+    <form className="inline" onSubmit={async e=>{
+      e.preventDefault();
+      const file=new FormData(e.currentTarget).get("catalog") as File;
+      if(file.size>1048576){setMessage(ui("Dosya 1 MiB sınırını aşıyor")); return;}
+      try {
+        const result=await call<{version:string;entries:number}>("intel/attack-catalog","PUT",JSON.parse(await file.text()));
+        setMessage(result.version+" · "+result.entries); reload();
+      } catch(e){setMessage((e as Error).message);}
+    }}>
+      <input name="catalog" type="file" required accept=".json" />
+      <button className="primary">{ui("corr.catalog")}</button>
+    </form>
+    <button className="ghost" onClick={async()=>{
+      try {setList((await call<{values:string[]}>("intel/hash-exempt")).values.join("\n"));}catch(e){setMessage((e as Error).message);}
+    }}>{ui("corr.allow")}</button>
+    {list!==undefined && <form className="stack" onSubmit={async e=>{
+      e.preventDefault();
+      try {const r=await call<{values:string[]}>("intel/hash-exempt","PUT",{values:list.split(/\s+/).filter(Boolean)});
+        setList(r.values.join("\n")); setMessage(ui("common.saved"));}
+      catch(e){setMessage((e as Error).message);}
+    }}>
+      <textarea aria-label={ui("corr.allow")} value={list} onChange={e=>setList(e.target.value)} rows={4}/>
+      <button className="primary">{ui("common.save")}</button>
+    </form>}
+    <p role="status">{message}</p>
+  </details>;
+}

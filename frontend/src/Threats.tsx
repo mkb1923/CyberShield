@@ -249,7 +249,7 @@ function AlertRow({ a }: { a: Alert }) {
                   <b>{ui("corr.deviation")} {a.details.anomaly_score}/100</b> · {ui("corr.coverage")} {a.details.coverage_pct}% ({a.details.history_days}/{a.details.learning_days})
                 </p>}
                 {a.rule.startsWith("corr_") && !!a.details?.evidence?.length && <details>
-                  <summary>{ui("corr.witnesses")}</summary>
+                  <summary>{ui("corr.witnesses")} · {a.details.group_count} {(a.details.evidence_truncated || a.details.raw_links_truncated) && ui("corr.partial")}</summary>
                   <ol className="observations" data-no-translate>{a.details.evidence.map(x =>
                     <li key={x.alert_id + ":" + x.source}>#{x.alert_id} · {x.rule} · {x.source}<div>{dt(x.first)}{x.last && x.last !== x.first ? " – " + dt(x.last) : ""}</div></li>
                   )}</ol>
