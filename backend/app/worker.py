@@ -309,6 +309,7 @@ def _process(db, job, org, attempts, me):
         publish(
             redis.Redis(
                 host=os.getenv("REDIS_HOST", "redis"),
+                port=int(os.getenv("REDIS_PORT", "6379")),
                 socket_connect_timeout=1,
                 socket_timeout=1,
             ),

@@ -320,7 +320,10 @@ def register(m):
             ).first()
             if not member or (sso and (row.platform_admin or member.role != role)):
                 raise HTTPException(401, GENERIC)
-            m.cache.delete(key)
+            # The challenge may have expired or been consumed while waiting
+            # on the user lock. Roll back factor use unless we own the claim.
+            if m.cache.delete(key) != 1:
+                raise HTTPException(401, GENERIC)
             ORG.set(member.org_id)
             r.state.actor = row.name
             r.state.category = "security"

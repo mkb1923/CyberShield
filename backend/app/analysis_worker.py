@@ -14,6 +14,7 @@ if __name__ == "__main__":
     db = connect()
     cache = redis.Redis(
         host=os.getenv("REDIS_HOST", "redis"),
+        port=int(os.getenv("REDIS_PORT", "6379")),
         socket_timeout=1,
         socket_connect_timeout=1,
     )

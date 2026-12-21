@@ -9,3 +9,7 @@
 - Verified one 001–016 chain. Scalar hash function already present. No evidence explaining who/what marked the damaged database 009. The 009 backfill rewrites tenant assignments and must never be replayed automatically.
 - Added transactional advisory lock, bounded lock wait, pre/post checks for migration landmarks, RLS, role privileges, audit trigger/signatures and recovery schema. Unknown pre-011 recovery tables block without mutation, even empty ones.
 - Real PG 16.16 tests passed (25, migration + tenancy). Includes 007–010, synthetic repaired 016, repeated head, forced drift, lock conflict and audit tampering. Separate 58-test access/tenancy run passed. Full suite requires keeping PG alive in same command session (193 passed, 27 connection errors with server stopped).
+
+## Identity and API
+- Require atomic challenge deletion before issuing an MFA session. Lost claims roll back recovery-code consumption. Identity suite 12 passed.
+- Reset organization context in finally. Fail closed with 503 on Redis/DB outages. Added alternate Redis port support for isolated API and workers. Live dependency test pending.

@@ -75,7 +75,10 @@ a = a9  # audit table (tests and older modules use main.a)
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 db = connect()
 cache = redis.Redis(
-    host=os.getenv("REDIS_HOST", "redis"), socket_timeout=2, socket_connect_timeout=2
+    host=os.getenv("REDIS_HOST", "redis"),
+    port=int(os.getenv("REDIS_PORT", "6379")),
+    socket_timeout=2,
+    socket_connect_timeout=2,
 )
 ph = PasswordHasher()
 dummy = ph.hash(secrets.token_hex())
@@ -407,6 +410,28 @@ async def guard(r: Request, call_next):
     started = time.perf_counter()
     token = ORG.set(0)
     try:
+        return await guarded_request(r, call_next, started)
+    except (redis.RedisError, sa.exc.OperationalError, sa.exc.TimeoutError) as exc:
+        route = route_of(r)
+        metrics.add(route, 503, (time.perf_counter() - started) * 1000)
+        log.error(
+            "Dependency unavailable",
+            extra=dict(request_id=r.state.rid, route=route, error=type(exc).__name__),
+        )
+        return JSONResponse(
+            {
+                "detail": "Hizmet geçici olarak kullanılamıyor",
+                "request_id": r.state.rid,
+            },
+            status_code=503,
+            headers={"X-Request-ID": r.state.rid, "Cache-Control": "no-store"},
+        )
+    finally:
+        ORG.reset(token)
+
+
+async def guarded_request(r, call_next, started):
+    try:
         code = await run_in_threadpool(prepare, r)
         message, extra = None, {}
         if isinstance(code, tuple):
@@ -435,6 +460,8 @@ async def guard(r: Request, call_next):
             if code
             else await call_next(r)
         )
+    except (redis.RedisError, sa.exc.OperationalError, sa.exc.TimeoutError):
+        raise
     except Exception:
         log.exception(
             "Unhandled error",
@@ -449,7 +476,6 @@ async def guard(r: Request, call_next):
         )
     if not r.state.logged:
         await run_in_threadpool(log_result, r, res.status_code)
-    ORG.reset(token)
     ms = (time.perf_counter() - started) * 1000
     route = route_of(r)
     metrics.add(route, res.status_code, ms)

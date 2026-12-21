@@ -246,3 +246,14 @@ def test_login_errors_do_not_reveal_accounts(client):
     no_user = login(cl, "nobody", "x" * 20)
     assert wrong_pw.status_code == no_user.status_code == 401
     assert wrong_pw.json() == no_user.json()
+
+
+def test_lost_challenge_does_not_consume_recovery_code(client, monkeypatch):
+    login(client)
+    _, codes = enroll(client)
+    client.post("/api/logout")
+    with monkeypatch.context() as patch:
+        patch.setattr(m.cache, "delete", lambda key: 0)
+        assert mfa_login(client, codes[0]).status_code == 401
+    assert client.get("/api/me").status_code == 401
+    assert mfa_login(client, codes[0]).status_code == 200
