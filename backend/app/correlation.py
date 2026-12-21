@@ -122,10 +122,14 @@ def suppressed(c, rule, dimension, key):
     )
 
 
+class CorrelationCapacity(RuntimeError):
+    """Excess work is retried and surfaced by the ingestion queue."""
+
+
 def _related(c, col, key, since, until):
     """Alerts linked to events where ``col == key`` and the incident's event
     time is within the window. One row per (alert, source kind)."""
-    return c.execute(
+    rows = c.execute(
         sa.select(
             alerts.c.id,
             alerts.c.rule,
@@ -156,31 +160,50 @@ def _related(c, col, key, since, until):
             cases.c.status,
         )
         .order_by(sa.func.max(e.c.occurred_at).desc(), alerts.c.id.desc(), b.c.kind)
-        .limit(1000)
+        .limit(10001)
     ).all()
+    if len(rows) > 10000:
+        raise CorrelationCapacity()
+    return rows
 
 
 def _windows(c, col, key, times, span):
-    """Replay oldest and latest touched windows plus a bounded late join."""
-    oldest, latest = min(times), max(times)
-    ends = {oldest, latest}
-    for t in sorted(ends):
-        later = c.scalar(
-            sa.select(sa.func.max(e.c.occurred_at))
-            .select_from(
-                e.join(links, links.c.raw_id == e.c.raw_id).join(
-                    alerts, alerts.c.id == links.c.alert_id
-                )
-            )
-            .where(
-                col == key,
-                e.c.occurred_at > t,
-                e.c.occurred_at <= t + span,
-                alerts.c.rule.not_like("corr_%"),
-            )
+    """Evaluate the latest endpoint of each overlapping group of linked
+    events, including intermediate groups separated by a full window.
+    A group spans at most one window. Replay the first and last linked
+    observations of each alert/source to retain overlapping sequences.
+    """
+    times = sorted(set(times))
+    query = (
+        sa.select(sa.func.min(e.c.occurred_at), sa.func.max(e.c.occurred_at))
+        .select_from(
+            e.join(links, links.c.raw_id == e.c.raw_id)
+            .join(alerts, alerts.c.id == links.c.alert_id)
+            .join(r, r.c.id == e.c.raw_id)
+            .join(b, b.c.id == r.c.batch)
         )
-        if later:
-            ends.add(aware(later))
+        .where(
+            col == key,
+            e.c.occurred_at.between(times[0], times[-1] + span),
+            alerts.c.rule.not_like("corr_%"),
+        )
+        .group_by(links.c.alert_id, b.c.kind)
+        .limit(10001)
+    )
+    rows = c.execute(query).all()
+    if len(rows) > 10000:
+        raise CorrelationCapacity()
+    from bisect import bisect_right
+
+    ends = {times[0], times[-1]}
+    for pair in rows:
+        for value in pair:
+            stamp = aware(value)
+            idx = bisect_right(times, stamp) - 1
+            if idx >= 0 and stamp - times[idx] <= span:
+                ends.add(stamp)
+    if len(ends) > 2048:
+        raise CorrelationCapacity()
     return sorted(ends)
 
 
@@ -223,7 +246,7 @@ def _anchors(c, rows, col, key, since, until):
                 e.c.occurred_at.between(since, until),
             )
             .order_by(e.c.raw_id.desc())
-            .limit(500)
+            .limit(501)
         )
     )
 
@@ -305,7 +328,14 @@ def run(c, rules, version, fresh, raised):
         ids = ids or _anchors(c, rows, col, key, start, anchor)
         if not ids:
             return
+        truncated = len(ids) > 500
+        ids = ids[:500]
         details = dict(
+            raw_links_truncated=truncated
+            or (rule == "corr_baseline_shift" and observed > len(ids)),
+            displayed_ids_truncated=len(ids) > 30,
+            evidence_truncated=len(rows) > 30,
+            group_count=len(rows),
             explanation=explanation,
             basis="correlation",
             evidence=_evidence(rows) if rows else [],
@@ -346,7 +376,7 @@ def run(c, rules, version, fresh, raised):
             key = getattr(event, dim)
             if key and event.occurred_at:
                 times[key].append(aware(event.occurred_at))
-        for key in sorted(times, key=str)[:200]:
+        for key in sorted(times, key=str) if on - {"corr_baseline_shift"} else ():
             for anchor in _windows(c, col, key, times[key], span):
                 since = anchor - span
                 rows = _related(c, col, key, since, anchor)
@@ -470,8 +500,8 @@ def run(c, rules, version, fresh, raised):
         if "corr_baseline_shift" in on and (
             dim == "account" or (dim == "host" and cfg.host_baseline)
         ):
-            for key in sorted(times, key=str)[:200]:
-                for day in sorted({t.date() for t in times[key]})[-3:]:
+            for key in sorted(times, key=str):
+                for day in sorted({t.date() for t in times[key]}):
                     since = datetime.combine(
                         day, datetime.min.time(), tzinfo=timezone.utc
                     )

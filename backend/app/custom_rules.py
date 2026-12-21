@@ -128,6 +128,48 @@ def active(c):
     ]
 
 
+class RuleWindowCapacity(RuntimeError):
+    """Retry through the worker instead of committing partial results."""
+
+
+def persisted_matches(c, d, fresh, start, end):
+    from itertools import groupby, islice
+
+    col = e.c[d.group_by]
+    touched = sa.select(col).where(e.c.raw_id.in_(fresh), col.is_not(None)).distinct()
+    stmt = (
+        sa.select(
+            e.c.raw_id,
+            e.c.occurred_at,
+            e.c.src_ip,
+            e.c.account,
+            e.c.host,
+            e.c.action,
+            e.c.outcome,
+        )
+        .where(col.in_(touched), e.c.occurred_at.between(start, end))
+        .order_by(col, e.c.occurred_at, e.c.raw_id)
+    )
+    with c.execute(stmt.execution_options(yield_per=1024)) as cursor:
+        for key, group in groupby(cursor.mappings(), key=lambda x: x[d.group_by]):
+            events = [
+                dict(
+                    x,
+                    id=x["raw_id"],
+                    occurred_at=aware(x["occurred_at"]),
+                    src_ip=str(x["src_ip"]) if x["src_ip"] else None,
+                )
+                for x in islice(group, 100001)
+            ]
+            if len(events) > 100000:
+                raise RuleWindowCapacity()
+            for name, (observed, ids) in evaluate(d, events, fresh).items():
+                # Prevent exceeding PostgreSQL parameter limits for a single alert.
+                if len(ids) > 30000:
+                    raise RuleWindowCapacity()
+                yield name, (observed, ids)
+
+
 def run(c, rules, version, fresh_ids):
     """Evaluate enabled custom rules against the events of one batch."""
     from .engine import raise_alert
@@ -146,33 +188,9 @@ def run(c, rules, version, fresh_ids):
     fresh = set(fresh_ids)
     for d, ver in defs:
         span = timedelta(seconds=d.window_seconds)
-        rows = c.execute(
-            sa.select(
-                e.c.raw_id,
-                e.c.occurred_at,
-                e.c.src_ip,
-                e.c.account,
-                e.c.host,
-                e.c.action,
-                e.c.outcome,
-            )
-            .where(
-                e.c.occurred_at >= aware(bounds[0]) - span,
-                e.c.occurred_at <= aware(bounds[1]) + span,
-            )
-            .order_by(e.c.occurred_at.desc(), e.c.raw_id.desc())
-            .limit(50000)
-        ).mappings()
-        events = [
-            dict(
-                x,
-                id=x["raw_id"],
-                occurred_at=aware(x["occurred_at"]),
-                src_ip=str(x["src_ip"]) if x["src_ip"] else None,
-            )
-            for x in rows
-        ]
-        for key, (observed, ids) in evaluate(d, events, fresh).items():
+        for key, (observed, ids) in persisted_matches(
+            c, d, fresh, aware(bounds[0]) - span, aware(bounds[1]) + span
+        ):
             weight = WEIGHT[d.severity]
             out.append(
                 raise_alert(
