@@ -154,3 +154,41 @@ def test_cooldown_after_closure(client):  # noqa: F811
     assert len(hits()) == 1
     ingest(client, "linux", "\n".join(fails(12, minute="09:00")))
     assert len(hits()) == 2
+
+
+def test_smaller_fresh_peak_and_expiring_distinct_keys():
+    from app.custom_rules import Definition, evaluate
+
+    d = Definition(
+        key="logins",
+        title="Logins",
+        conditions=[dict(field="action", value="login")],
+        group_by="host",
+        distinct="account",
+        threshold=2,
+        window_seconds=10,
+    )
+    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    events = [
+        dict(
+            id=i,
+            host="h",
+            account=account,
+            action="login",
+            occurred_at=start + timedelta(seconds=i),
+        )
+        for i, account in [
+            (0, "a"),
+            (1, "b"),
+            (2, "c"),
+            (30, "d"),
+            (31, "d"),
+            (41, "e"),
+            (50, None),
+        ]
+    ]
+    assert evaluate(d, events) == {"h": (3, [0, 1, 2])}
+    assert evaluate(d, events[::-1], {31}) == {"h": (2, [31, 41])}
+    assert evaluate(d, events, {50}) == {}
+    d.distinct = None
+    assert evaluate(d, events, {50}) == {"h": (2, [41, 50])}

@@ -70,7 +70,7 @@ def rule_name(org, key):
     return f"custom:{org}:{key}"
 
 
-def evaluate(d, events):
+def evaluate(d, events, fresh=None):
     """Return {group: (observed, [event ids])} for groups that reach the threshold.
 
     ``events`` are dicts with occurred_at (aware datetime), the entity fields
@@ -90,20 +90,28 @@ def evaluate(d, events):
     for key, items in groups.items():
         items.sort(key=lambda x: x["occurred_at"])
         lo = 0
-        best = (0, [])
-        for hi in range(len(items)):
-            while items[hi]["occurred_at"] - items[lo]["occurred_at"] > span:
+        # Keep the earliest maximum that includes a newly processed event.
+        # A larger historical peak must not mask a smaller fresh detection.
+        best, left, right = 0, 0, 0
+        counts = defaultdict(int)
+        last_fresh = -1
+        for hi, item in enumerate(items):
+            if fresh is None or item["id"] in fresh:
+                last_fresh = hi
+            if d.distinct and item.get(d.distinct):
+                counts[str(item[d.distinct])] += 1
+            while item["occurred_at"] - items[lo]["occurred_at"] > span:
+                if d.distinct and items[lo].get(d.distinct):
+                    key_out = str(items[lo][d.distinct])
+                    counts[key_out] -= 1
+                    if not counts[key_out]:
+                        del counts[key_out]
                 lo += 1
-            window = items[lo : hi + 1]
-            n = (
-                len({str(x.get(d.distinct)) for x in window if x.get(d.distinct)})
-                if d.distinct
-                else len(window)
-            )
-            if n > best[0]:
-                best = (n, [x["id"] for x in window])
-        if best[0] >= d.threshold:
-            out[key] = best
+            n = len(counts) if d.distinct else hi - lo + 1
+            if last_fresh >= lo and n > best:
+                best, left, right = n, lo, hi + 1
+        if best >= d.threshold:
+            out[key] = (best, [x["id"] for x in items[left:right]])
     return out
 
 
@@ -152,6 +160,7 @@ def run(c, rules, version, fresh_ids):
                 e.c.occurred_at >= aware(bounds[0]) - span,
                 e.c.occurred_at <= aware(bounds[1]) + span,
             )
+            .order_by(e.c.occurred_at.desc(), e.c.raw_id.desc())
             .limit(50000)
         ).mappings()
         events = [
@@ -163,9 +172,7 @@ def run(c, rules, version, fresh_ids):
             )
             for x in rows
         ]
-        for key, (observed, ids) in evaluate(d, events).items():
-            if not fresh & set(ids):
-                continue
+        for key, (observed, ids) in evaluate(d, events, fresh).items():
             weight = WEIGHT[d.severity]
             out.append(
                 raise_alert(
@@ -186,7 +193,7 @@ def run(c, rules, version, fresh_ids):
                         mitre=d.mitre,
                         custom_rule=dict(key=d.key, version=ver),
                     ),
-                    accumulate=True,
+                    accumulate=False,
                 )
             )
     return out
