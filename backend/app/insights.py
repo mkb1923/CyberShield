@@ -69,7 +69,11 @@ def lock_alerts(c, ids):
     """Lock alerts for a risk update. FOR NO KEY UPDATE in id order: the
     worker links new events to these alerts at the same time (the foreign
     key check takes FOR KEY SHARE), which must not wait on this lock, or the
-    two transactions can deadlock."""
+    two transactions can deadlock. The worker also updates alerts while it
+    holds the detection lock (480034); taking that lock first orders the two
+    writers, so they cannot wait on each other's alert rows."""
+    if c.dialect.name == "postgresql":
+        c.execute(sa.text("SELECT pg_advisory_xact_lock(480034)"))
     return c.execute(
         sa.select(alerts)
         .where(alerts.c.id.in_(ids))

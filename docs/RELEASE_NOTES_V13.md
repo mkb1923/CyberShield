@@ -37,7 +37,7 @@ quality, load and reliability testing and release engineering.
   evidence files and Sigma (V13-01).
 - Insights and the worker could deadlock under load, failing a batch after
   retries (FOR UPDATE vs. the foreign-key check); insights now locks with
-  FOR NO KEY UPDATE.
+  FOR NO KEY UPDATE and takes the worker's detection lock first.
 - Worker throughput regressed from Phase 3 to Phase 3.5; restored by caching
   suppressions per transaction and bounding closed-alert lookups, and further
   improved by skipping correlation window queries for entities without alerts.
@@ -61,8 +61,8 @@ Tested sources: V12.0.2, V13 Phase 2, Phase 3 and Phase 3.5.
 - Correlation, including `auth_pressure`, must be enabled for the measured
   recall.
 - One worker handles roughly 200–700 events/s depending on history size;
-  tested to 250,000 events (see `docs/evaluation/load-2026-12-21.md` for the
-  1,000,000-event status).
+  tested to 500,000 events; 1,000,000 not completed
+  (`docs/evaluation/load-2026-12-21.md`).
 - Eight of the ten languages are machine-assisted without native review; some
   backend texts are Turkish only.
 - No TAXII client; Sigma support is a subset.

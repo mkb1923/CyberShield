@@ -174,6 +174,13 @@ def test_insights_lock_does_not_block_new_alert_links(pg, world):
     with scope(1), engine.connect() as holder:
         tx = holder.begin()
         assert lock_alerts(holder, [aid])
+        with engine.connect() as probe:
+            # Serialized with the worker's detection lock.
+            assert (
+                probe.scalar(sa.text("SELECT pg_try_advisory_xact_lock(480034)"))
+                is False
+            )
+            probe.rollback()
         with engine.connect() as other:
             with other.begin():
                 other.exec_driver_sql("SET LOCAL lock_timeout = '2s'")

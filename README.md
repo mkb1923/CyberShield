@@ -7,7 +7,7 @@ every score it assigns, groups alerts into incidents and gives analysts an
 investigation and response workspace with approvals and an audit trail.
 
 > **Status — 13.0.0.** Evaluated on a frozen synthetic corpus, load-tested to
-> 250,000 events on one machine, and upgrade-rehearsed from V12.0.2 and the V13
+> 500,000 events on one machine, and upgrade-rehearsed from V12.0.2 and the V13
 > phase builds. It has **not** had an independent security audit and has not
 > been validated on real production traffic. Read
 > [Known limitations](#known-limitations) before using it with real data.
@@ -123,10 +123,11 @@ mostly routine sign-ins from 2,000 accounts):
 | 50,000 | 403 events/s | 0 | 0 | 39 ms | 97 ms |
 | 100,000 | 214 events/s | 0 | 0 | 62 ms | 190 ms |
 | 250,000 | 276 events/s | 0 | 0 | 39 ms | 378 ms |
+| 500,000 | 218 events/s | 0 | 0 | 53 ms | 614 ms |
 
 Throughput falls as history grows because correlation and baselines query
 each entity's history. See [docs/evaluation/load-2026-12-21.md](docs/evaluation/load-2026-12-21.md)
-for the alert-storm case and the 1,000,000-event status.
+for the alert-storm case; 1,000,000 events were not completed and are not claimed.
 
 **Reliability**: Redis and PostgreSQL restarts, API restarts, a worker killed
 mid-batch and graceful stops all recovered with no lost or duplicated events
@@ -331,7 +332,7 @@ rules: [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Correlation off by default.** A fresh install measures about 57% recall on
   the held-out split until correlation is enabled.
 - **Scale.** One worker processes about 200–700 events/s depending on history
-  size; throughput declines as entity history grows. Tested up to 250,000
+  size; throughput declines as entity history grows. Tested up to 500,000
   events; multiple API replicas and long soak tests were not tested.
 - **Localization.** English and Turkish were reviewed; the other eight
   languages are machine-assisted and not reviewed by native speakers. Some
