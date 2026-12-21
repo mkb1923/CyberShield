@@ -48,6 +48,7 @@ ACCESS = {"brute_force", "password_spraying", "credential_stuffing"}
 FOOTHOLD = {"success_after_failures", "new_source_login", "unusual_login_time"}
 POST = {"privilege_change", "admin_tampering", "service_install"}
 CORR = (
+    "auth_pressure",
     "corr_multi_stage_auth",
     "corr_multi_account_source",
     "corr_account_risk_escalation",
@@ -60,7 +61,13 @@ CORR = (
 
 class Config(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    enabled: list[str] = Field(default_factory=lambda: list(CORR), max_length=len(CORR))
+    enabled: list[str] = Field(
+        default_factory=lambda: list(CORR[1:]), max_length=len(CORR)
+    )
+    pressure_minutes: int = Field(60, ge=10, le=1440)
+    pressure_failures: int = Field(12, ge=5, le=1000)
+    pressure_followup: int = Field(5, ge=3, le=100)
+    pressure_peers: int = Field(4, ge=2, le=100)
     window_hours: int = Field(24, ge=1, le=168)
     cooldown_minutes: int = Field(0, ge=0, le=10080)
     accounts_threshold: int = Field(5, ge=2, le=1000)
@@ -252,6 +259,14 @@ def run(c, rules, version, fresh, raised):
         return []
     span = timedelta(hours=cfg.window_hours)
     out = []
+
+    if "auth_pressure" in on:
+        from . import pressure
+
+        out.extend(pressure.run(c, rules, version, fresh, cfg))
+        on.remove("auth_pressure")
+        if not on:
+            return [x for x in out if x]
 
     def fire(
         rule,

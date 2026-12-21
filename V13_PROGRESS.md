@@ -64,3 +64,4 @@ Residual risks include application-controlled tenant settings, explicitly filter
 
 ## Phase 3.5 · Detection expansion
 - Checkpoint 5f7bd35. Reviewed Phase 3 notes, 243-test baseline and documented evaluation caps. Existing installations remain separate.
+- Added opt-in auth_pressure with configurable spread, sustained and post-failure signals. Locked scenario generator, splits and thresholds after development smoke (1,200 rows). No threshold selection on held-out data.

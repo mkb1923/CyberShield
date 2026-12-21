@@ -34,6 +34,13 @@ def T(tid, name, tactic):
 
 
 RULES = {
+    "auth_pressure": dict(
+        title="Uzun süreli kimlik doğrulama etkinliği",
+        category="credential_access",
+        mitre=[],
+        confidence=(60, 5, 85),
+        actions=["Kaynakları, hizmet hesaplarını ve başarılı girişleri doğrulayın."],
+    ),
     "brute_force": dict(
         title="Kaba kuvvet",
         category="credential_access",
