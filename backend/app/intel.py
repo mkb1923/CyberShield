@@ -438,24 +438,14 @@ def register(m):
             assessment="heuristic" if related else None,
         )
 
+    from . import attack_catalog
+
+    attack_catalog.register(m)
+
     @app.get("/api/intel/mitre")
     def mitre():
-        techniques = {}
-        for rule, meta in RULES.items():
-            for t in meta["mitre"]:
-                techniques.setdefault(t["id"], dict(t, rules=[]))["rules"].append(rule)
         with m.db.connect() as c:
-            counts = dict(
-                c.execute(
-                    sa.select(alerts.c.rule, sa.func.count()).group_by(alerts.c.rule)
-                ).all()
-            )
-        for t in techniques.values():
-            t["alerts"] = sum(counts.get(r, 0) for r in t["rules"])
-        return dict(
-            techniques=sorted(techniques.values(), key=lambda t: t["id"]),
-            mapping="heuristic",
-        )
+            return attack_catalog.coverage(c)
 
     @app.get("/api/catalog")
     def catalog():

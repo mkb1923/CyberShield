@@ -71,3 +71,23 @@ def test_hash_and_risk_history(world):
     obj["objects"][0]["pattern"] = f"[file:hashes.'SHA-256' = '{digest}']"
     result = a.post("/api/intel/stix?preview=true", json=obj)
     assert result.json()["kinds"] == ["sha256"]
+
+
+def test_offline_catalog_rls(world):
+    a, b = world["root"], world["bob"]
+    url = "/api/intel/attack-catalog"
+    item = dict(
+        id="T1110",
+        name="Test fixture",
+        description="Synthetic catalog check",
+        tactics=["Fixture"],
+    )
+    data = dict(version="fixture1", source="Synthetic test", techniques=[item])
+    assert a.put(url, json=dict(data, techniques=[item, item])).status_code == 422
+    assert (
+        a.put(url, json=dict(data, techniques=[dict(item, id="T1110.001")])).status_code
+        == 422
+    )
+    assert a.put(url, json=data).is_success
+    assert a.get("/api/intel/mitre").json()["catalog_version"] == "fixture1"
+    assert b.get("/api/intel/mitre").json()["catalog_version"] is None
