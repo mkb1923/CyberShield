@@ -40,6 +40,7 @@ from . import (
     playbooks,
     reports,
     response,
+    risk_history,
     soc,
     tenancy,
 )
@@ -143,6 +144,7 @@ POLICY = [
     ({"PATCH"}, r"/api/incidents/\d+", "Analyst"),
     ({"DELETE"}, r"/api/incidents/\d+/evidence/\d+", "Analyst"),
     ({"POST"}, r"/api/intel/iocs(/\d+/deactivate)?", "Analyst"),
+    ({"GET"}, r"/api/risk/history", "Analyst"),
     ({"POST"}, r"/api/response/actions", "Analyst"),
 ]
 POLICY = [(m, re.compile(p), role) for m, p, role in POLICY]
@@ -959,6 +961,8 @@ reports.register(sys.modules[__name__])
 incidents.register(sys.modules[__name__])
 intel.register(sys.modules[__name__])
 stix.register(sys.modules[__name__])
+
+risk_history.register(sys.modules[__name__])
 response.register(sys.modules[__name__])
 soc.register(sys.modules[__name__])
 org_routes.register(sys.modules[__name__])

@@ -216,6 +216,9 @@ def assess(c, aid):
         .where(alerts.c.id == aid)
         .values(risk_score=total, context=context)
     )
+    from .risk_history import record
+
+    record(c, aid, total, comps, ents, asset)
     return total
 
 

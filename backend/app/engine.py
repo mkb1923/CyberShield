@@ -966,7 +966,19 @@ def ioc_matches(c, rules, version, fresh):
     rows = active_iocs(c)
     if not rows:
         return []
-    index = ioc_index(rows)
+    from .intel import HASHES, extra_settings
+
+    exempt = (
+        set(c.scalar(sa.select(extra_settings.c.hash_exempt)) or [])
+        if c.dialect.name == "postgresql" and any(i.kind in HASHES for i in rows)
+        else set()
+    )
+    hashes = {
+        (i.kind, i.value): i
+        for i in sorted(rows, key=lambda i: (i.confidence, i.id))
+        if i.kind in HASHES and i.value not in exempt
+    }
+    index = ioc_index([i for i in rows if i.kind not in HASHES])
     groups = {}
     for x in fresh:
         attrs = x.attributes if isinstance(x.attributes, dict) else {}
@@ -975,10 +987,23 @@ def ioc_matches(c, rules, version, fresh):
             for k in ("request", "url", "agent", "referer", "domain")
         ).lower()
         hit = match_ioc(index, x.src_ip, x.account, text)
+        if not hit:
+            for kind in ("sha256", "sha1", "md5"):
+                value = attrs.get(kind)
+                if isinstance(value, str) and (
+                    hit := hashes.get((kind, value.lower()))
+                ):
+                    break
         if hit:
             g = groups.setdefault(
                 hit.id,
-                dict(ioc=hit, ids=[], key=str(x.src_ip or x.account or hit.value)),
+                dict(
+                    ioc=hit,
+                    ids=[],
+                    key=hit.value
+                    if hit.kind in HASHES
+                    else str(x.src_ip or x.account or hit.value),
+                ),
             )
             g["ids"].append(x.raw_id)
     out = []

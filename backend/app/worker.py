@@ -40,6 +40,10 @@ def cleanup(db):
                 continue
             cutoff = datetime.now(timezone.utc) - timedelta(days=days)
             rollup.lock_org(c, org)
+            if c.dialect.name == "postgresql":
+                from .risk_history import table
+
+                c.execute(table.delete().where(table.c.observed_at < cutoff))
             if c.execute(b.delete().where(b.c.received < cutoff)).rowcount:
                 # Deleted events must leave the aggregates too.
                 rollup.rebuild(c)

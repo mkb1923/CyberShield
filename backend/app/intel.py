@@ -30,7 +30,30 @@ from .schema_v3 import e
 from .schema_v8 import alerts, cases, iocs
 from .util import plain
 
-Kind = Literal["ip", "network", "domain", "url", "user_agent", "account"]
+HASHES = {"md5": 32, "sha1": 40, "sha256": 64}
+Kind = Literal[
+    "md5", "sha1", "sha256", "ip", "network", "domain", "url", "user_agent", "account"
+]
+
+
+extra_settings = sa.table(
+    "settings", sa.column("hash_exempt", sa.JSON), sa.column("attack_catalog", sa.JSON)
+)
+
+
+class HashExempt(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    values: list[str] = Field(max_length=500)
+
+    @model_validator(mode="after")
+    def checked(self):
+        if any(
+            not re.fullmatch(r"(?:[0-9A-Fa-f]{32}|[0-9A-Fa-f]{40}|[0-9A-Fa-f]{64})", v)
+            for v in self.values
+        ):
+            raise ValueError("Invalid digest")
+        self.values = sorted({v.lower() for v in self.values})
+        return self
 
 
 class IocIn(BaseModel):
@@ -45,7 +68,13 @@ class IocIn(BaseModel):
 
     @model_validator(mode="after")
     def normalise(self):
-        if self.kind == "ip":
+        if self.kind in HASHES:
+            if not re.fullmatch(
+                "[A-Fa-f0-9]{" + str(HASHES[self.kind]) + "}", self.value
+            ):
+                raise ValueError("Invalid digest")
+            self.value = self.value.lower()
+        elif self.kind == "ip":
             self.value = str(ip_address(self.value))
         elif self.kind == "network":
             self.value = str(ip_network(self.value, strict=False))
@@ -190,6 +219,49 @@ def upsert(c, data, actor):
 
 def register(m):
     app = m.app
+
+    @app.put("/api/intel/hash-exempt")
+    def change_exempt(data: HashExempt, req: Request):
+        with m.db.begin() as c:
+            m.lock_admin(c, req)
+            if c.dialect.name != "postgresql":
+                raise HTTPException(501, "PostgreSQL")
+            c.execute(extra_settings.update().values(hash_exempt=data.values))
+            req.state.target = f"hash exceptions={len(data.values)}"
+            m.record(c, req, 200)
+        req.state.logged = True
+        return data
+
+    @app.get("/api/intel/hash-exempt")
+    def exemptions():
+        with m.db.connect() as c:
+            if c.dialect.name != "postgresql":
+                raise HTTPException(501, "PostgreSQL")
+            return dict(values=c.scalar(sa.select(extra_settings.c.hash_exempt)))
+
+    @app.get("/api/intel/iocs/{iid}/history")
+    def hash_matches(
+        iid: int,
+        before: int | None = Query(None, gt=0),
+        days: int = Query(30, ge=1, le=90),
+    ):
+        with m.db.connect() as c:
+            if c.dialect.name != "postgresql":
+                raise HTTPException(501, "PostgreSQL")
+            item = c.execute(
+                sa.select(iocs).where(iocs.c.id == iid, iocs.c.kind.in_(HASHES))
+            ).first()
+            if not item:
+                raise HTTPException(404, "Hash IOC")
+            c.exec_driver_sql("SET LOCAL statement_timeout = '3s'")
+            q = sa.select(e.c.raw_id, e.c.occurred_at, e.c.host).where(
+                e.c.occurred_at >= datetime.now(timezone.utc) - timedelta(days=days),
+                sa.func.lower(e.c.attributes[item.kind].as_string()) == item.value,
+            )
+            if before:
+                q = q.where(e.c.raw_id < before)
+            rows = c.execute(q.order_by(e.c.raw_id.desc()).limit(101)).mappings().all()
+            return dict(items=rows[:100], more=len(rows) > 100)
 
     @app.get("/api/intel/iocs")
     def list_iocs(

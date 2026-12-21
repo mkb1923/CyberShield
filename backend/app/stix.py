@@ -95,12 +95,15 @@ def indicator(o):
         "Invalid or future validity interval",
     )
     match = re.fullmatch(
-        r"\[\s*(ipv4-addr:value|ipv6-addr:value|domain-name:value|url:value|user-account:account_login)\s*=\s*'([^'\\\r\n]{1,512})'\s*\]",
+        r"\[\s*(file:hashes\.(?:MD5|'SHA-1'|'SHA-256')|ipv4-addr:value|ipv6-addr:value|domain-name:value|url:value|user-account:account_login)\s*=\s*'([^'\\\r\n]{1,512})'\s*\]",
         o.get("pattern", ""),
     )
     require(match, "Expected one supported equality indicator")
     path, value = match.groups()
     kind = {
+        "file:hashes.MD5": "md5",
+        "file:hashes.'SHA-1'": "sha1",
+        "file:hashes.'SHA-256'": "sha256",
         "domain-name:value": "domain",
         "url:value": "url",
         "user-account:account_login": "account",
@@ -248,12 +251,20 @@ def store(m, req, raw, org):
 
 def register(m):
     @m.app.post("/api/intel/stix")
-    async def ingest(req: Request):
+    async def ingest(req: Request, preview: bool = False):
         content = bytearray()
         async for part in req.stream():
             if len(content) + len(part) > MAX_BYTES:
                 raise HTTPException(413, "STIX limit 1 MiB")
             content.extend(part)
+        if preview:
+            data, mapped = await run_in_threadpool(validate, content)
+            return dict(
+                preview=True,
+                objects=len(data["objects"]),
+                indicators=len(mapped),
+                kinds=sorted({x.kind for x, _ in mapped.values()}),
+            )
         return await run_in_threadpool(store, m, req, content, ORG.get())
 
     @m.app.get("/api/intel/stix/{bid}")

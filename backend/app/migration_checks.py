@@ -106,6 +106,23 @@ def validate(c, revision):
     if version >= 16:
         tenants.add("stix_objects")
         require("stix_objects", "oid")
+    if version >= 17:
+        tenants.add("risk_observations")
+        require("settings", "hash_exempt", "attack_catalog")
+        require(
+            "risk_observations",
+            "id",
+            "observed_at",
+            "alert_id",
+            "score",
+            "entities",
+            "factors",
+        )
+        if not c.exec_driver_sql("""SELECT to_regclass('public.risk_entities') IS NOT NULL
+            AND to_regclass('public.risk_time') IS NOT NULL AND to_regclass('public.risk_alert') IS NOT NULL
+            AND EXISTS(SELECT FROM pg_constraint WHERE conrelid='iocs'::regclass AND conname='iocs_kind_check'
+                AND position('sha256' in pg_get_constraintdef(oid))>0)""").scalar():
+            missing.append("017 indexes or hash constraint")
     if tenants:
         protected = set(
             c.exec_driver_sql("""

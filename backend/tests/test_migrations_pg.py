@@ -57,7 +57,7 @@ def test_upgrade_preserves_history(isolated, rev):
     with db.begin() as c:
         assert (
             c.exec_driver_sql("SELECT version_num FROM alembic_version").scalar()
-            == "016"
+            == "017"
         )
         assert (
             c.exec_driver_sql("SELECT count(*) FROM users WHERE id='fixture'").scalar()
