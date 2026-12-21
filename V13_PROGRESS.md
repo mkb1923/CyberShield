@@ -13,3 +13,9 @@
 ## Identity and API
 - Require atomic challenge deletion before issuing an MFA session. Lost claims roll back recovery-code consumption. Identity suite 12 passed.
 - Reset organization context in finally. Fail closed with 503 on Redis/DB outages. Added alternate Redis port support for isolated API and workers. Live dependency test pending.
+
+## Deployment checkpoint
+- Restored default-org RLS context for bootstrap locking and the Compose check. Added Redis readiness dependency, named AOF storage, worker shutdown handling, alternate web port and isolated restart script without volume deletion.
+- 230 passed, 0 failed/errors/skips on PG-enabled regression run. FastAPI TestClient deprecation warning. Health subset 4 passed. Frontend npm ci and build passed.
+- Native PG 16.16 fresh SCRAM role + repeated migrations, Redis 7.4.7, API, worker, insights and Chromium 141 passed. Stopped Redis yielded livez 200 / ready 503 / me 503. Recovered Redis and restarted API. Browser login, WebSocket, sidebar, 10-line ingestion and alert/incident link in 2417 ms. Both workers stopped cleanly.
+- Compose v2.39.4 config passed. Docker socket unavailable. Browser used a temporary ASGI static-file router instead of nginx. No real production database used.

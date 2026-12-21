@@ -44,6 +44,8 @@ services:
       retries: 30
   redis:
     image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redis_data:/data]
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
     healthcheck:
@@ -80,6 +82,7 @@ services:
       retries: 20
   worker:
     build: backend
+    stop_grace_period: 60s
     command: python -m app.worker
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
@@ -100,9 +103,11 @@ services:
       retries: 3
     depends_on:
       migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
     volumes: [client:/keys:ro]
   insights:
     build: backend
+    stop_grace_period: 60s
     command: python -m app.analysis_worker
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
@@ -129,7 +134,7 @@ services:
       retries: 5
     depends_on:
       api: {condition: service_healthy}
-    ports: ["127.0.0.1:8080:80"]
+    ports: ["127.0.0.1:${CS_WEB_PORT:-8080}:80"]
   # Optional monitoring: docker compose --profile monitoring up -d
   # Both UIs listen on 127.0.0.1 only. Grafana's admin password is generated
   # into the monitor volume (see docs/OBSERVABILITY.md).
@@ -171,6 +176,7 @@ services:
       - grafana:/var/lib/grafana
     ports: ["127.0.0.1:3000:3000"]
 volumes:
+  redis_data:
   data:
   owner:
   client:

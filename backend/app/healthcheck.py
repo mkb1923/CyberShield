@@ -19,7 +19,7 @@ from .util import aware
 def fresh(db, service, max_age):
     from .schema_v8 import heartbeats
 
-    q = sa.select(heartbeats.c.at)
+    q = sa.select(heartbeats.c.at, heartbeats.c.detail)
     if service == "worker":
         # Each worker process reports as worker:<host>:<pid>; check our host.
         q = q.where(
@@ -31,10 +31,11 @@ def fresh(db, service, max_age):
     else:
         q = q.where(heartbeats.c.service == service)
     with db.connect() as c:
-        at = c.execute(q.limit(1)).scalar()
-    if at is None:
+        row = c.execute(q.limit(1)).first()
+    if row is None or (row.detail or {}).get("stopped"):
         return False
-    return (datetime.now(timezone.utc) - aware(at)).total_seconds() <= max_age
+    age = (datetime.now(timezone.utc) - aware(row.at)).total_seconds()
+    return 0 <= age <= max_age
 
 
 def main(argv):

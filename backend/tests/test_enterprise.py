@@ -849,6 +849,8 @@ def test_container_healthcheck_reads_heartbeats(client):
     heartbeat(m.db, "worker", {})
     assert healthcheck.fresh(m.db, "worker", 60)
     assert not healthcheck.fresh(m.db, "insights", 60)
+    heartbeat(m.db, "worker", {"stopped": True})
+    assert not healthcheck.fresh(m.db, "worker", 60)
 
 
 def test_idempotent_ingest(client):

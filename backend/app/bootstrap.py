@@ -3,6 +3,7 @@ from uuid import uuid4
 from datetime import datetime, timezone
 import sqlalchemy as sa
 from .main import db, Create, add_user, u, a, settings
+from .tenancy import scope
 
 name = input("Admin username: ")
 pw = getpass("Password (12-128 characters): ")
@@ -12,7 +13,7 @@ try:
     data = Create(name=name, password=pw, role="Admin")
 except ValueError:
     raise SystemExit("Invalid username or password length") from None
-with db.begin() as c:
+with scope(1), db.begin() as c:
     c.execute(sa.select(settings.c.id).with_for_update())
     if c.scalar(sa.select(u.c.id)):
         raise SystemExit("Already initialized")

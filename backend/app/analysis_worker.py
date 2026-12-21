@@ -1,6 +1,8 @@
 import logging
 import os
 import time
+import signal
+import threading
 import redis
 from .db import connect
 from .insights import analyze_all
@@ -21,7 +23,10 @@ if __name__ == "__main__":
     beat = 0
     delay = 1
     analysed = 0
-    while True:
+    stop = threading.Event()
+    signal.signal(signal.SIGTERM, lambda *_: stop.set())
+    signal.signal(signal.SIGINT, lambda *_: stop.set())
+    while not stop.is_set():
         try:
             busy = analyze_all(db)
             analysed += bool(busy)
@@ -31,11 +36,13 @@ if __name__ == "__main__":
             delay = 1
             for org in busy:
                 publish(cache, org)
-            else:
-                time.sleep(3)
+            stop.wait(3)
         except Exception:
             log.exception(
                 "Insights loop error; retrying", extra=dict(service="insights")
             )
-            time.sleep(delay)
+            stop.wait(delay)
             delay = min(60, delay * 2)
+    heartbeat(db, "insights", dict(rounds=analysed, stopped=True))
+    cache.close()
+    db.dispose()

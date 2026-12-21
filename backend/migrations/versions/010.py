@@ -133,7 +133,9 @@ def downgrade():
     op.execute("DROP TRIGGER IF EXISTS audit_chain ON audit_log")
     op.execute("DROP FUNCTION IF EXISTS cs_audit_chain()")
     op.execute("DROP FUNCTION IF EXISTS cs_audit_verify(int)")
-    op.execute("DROP FUNCTION IF EXISTS cs_audit_hash(integer, timestamptz, text, text, text, text, integer, text, integer, text, text, json, text)")
+    op.execute(
+        "DROP FUNCTION IF EXISTS cs_audit_hash(integer, timestamptz, text, text, text, text, integer, text, integer, text, text, json, text)"
+    )
     op.execute("DROP TABLE IF EXISTS audit_chain_head")
     op.execute(
         "ALTER TABLE audit_log DROP COLUMN chain_seq, DROP COLUMN prev_hash, "

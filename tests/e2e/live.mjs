@@ -1,8 +1,8 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 
-const origin = "http://localhost:8080";
-const browser = await chromium.launch();
+const origin = process.env.ORIGIN || "http://localhost:18080";
+const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH});
 try {
   const page = await browser.newPage({viewport:{width:1440,height:900}});
   page.setDefaultTimeout(15000);
