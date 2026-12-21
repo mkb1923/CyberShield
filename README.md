@@ -167,7 +167,7 @@ Open <http://localhost:8080>. The web port is bound to `127.0.0.1` only. To
 run next to another installation, choose another port and matching origin:
 
 ```sh
-CS_WEB_PORT=18087 ORIGIN=http://localhost:18087 docker compose -p cs13 up -d --build --wait
+CS_WEB_PORT=18087 ORIGIN=http://localhost:18087 docker compose -p cs13final up -d --build --wait
 ```
 
 Behind a TLS-inspecting corporate proxy, pass its CA as a build secret
@@ -188,14 +188,14 @@ Install Docker Desktop (WSL 2 backend) and use PowerShell 7:
 git clone https://github.com/mkb1923/CyberShield.git C:\CyberShield
 cd C:\CyberShield
 $env:CS_WEB_PORT = "18087"; $env:ORIGIN = "http://localhost:18087"
-docker compose -p cs13 up -d --build --wait
-docker compose -p cs13 exec api python -m app.bootstrap
-docker compose -p cs13 run --rm migrate python -m app.maintenance platform-admin admin
+docker compose -p cs13final up -d --build --wait
+docker compose -p cs13final exec api python -m app.bootstrap
+docker compose -p cs13final run --rm migrate python -m app.maintenance platform-admin admin
 start http://localhost:18087
 ```
 
-Later starts: `docker compose -p cs13 up -d` (with the same `CS_WEB_PORT` and
-`ORIGIN`). Stop: `docker compose -p cs13 stop`. Never use `down -v` on an
+Later starts: `docker compose -p cs13final up -d` (with the same `CS_WEB_PORT` and
+`ORIGIN`). Stop: `docker compose -p cs13final stop`. Never use `down -v` on an
 installation whose data you want to keep.
 
 Upgrading an existing installation: rehearse it first on a restored copy with
