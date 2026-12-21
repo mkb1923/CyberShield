@@ -68,6 +68,10 @@ class Config(BaseModel):
     pressure_failures: int = Field(12, ge=5, le=1000)
     pressure_followup: int = Field(5, ge=3, le=100)
     pressure_peers: int = Field(4, ge=2, le=100)
+    # V13 long window: failures from sources unfamiliar to the account.
+    pressure_long_hours: int = Field(24, ge=1, le=168)
+    pressure_long_failures: int = Field(8, ge=4, le=1000)
+    pressure_long_accounts: int = Field(6, ge=3, le=1000)
     window_hours: int = Field(24, ge=1, le=168)
     cooldown_minutes: int = Field(0, ge=0, le=10080)
     accounts_threshold: int = Field(5, ge=2, le=1000)

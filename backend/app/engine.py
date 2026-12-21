@@ -27,7 +27,7 @@ from .schema_v8 import alerts, cases, history, iocs
 
 log = logging.getLogger("cybershield.engine")
 EVIDENCE_CAP = 500
-AUTH = ("login", "4624", "4625")
+AUTH = ("login", "4624", "4625", "vpn_login")
 
 
 def aware(value):
@@ -162,7 +162,7 @@ def inspect(text):
 # Alert writer with duplicate suppression
 # --------------------------------------------------------------------------
 def score_for(weight, observed, threshold, bonus=0):
-    return int(min(100, weight + min(10, max(0, observed - threshold)) + bonus))
+    return int(max(0, min(100, weight + min(10, max(0, observed - threshold)) + bonus)))
 
 
 def raise_alert(
@@ -209,6 +209,13 @@ def raise_alert(
     new = [i for i in ids if i not in known]
     if not new:
         return None
+    if getattr(rules, "context_scoring", 0):
+        from . import auth_context
+
+        points, factors = auth_context.assess(c, rule, new)
+        if factors:
+            bonus += points
+            details = dict(details, context=factors, context_points=points)
     times = c.execute(
         sa.select(sa.func.min(e.c.occurred_at), sa.func.max(e.c.occurred_at)).where(
             e.c.raw_id.in_(new)

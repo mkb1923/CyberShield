@@ -34,6 +34,8 @@ class Rules(BaseModel):
     anomaly_weight: int = Field(30, ge=0, le=80)
     anomaly_min_volume: int = Field(20, ge=1, le=1000000)
     correlation_seconds: int = Field(3600, ge=0, le=604800)
+    # V13: explainable contextual scoring (app/auth_context.py). 1 = on.
+    context_scoring: int = Field(1, ge=0, le=1)
     allowlist: list[str] = Field(default_factory=list, max_length=200)
     disabled: list[str] = Field(default_factory=list, max_length=50)
 
@@ -107,7 +109,7 @@ def detect(c, batch):
         )
         .select_from(e.join(r).join(b))
         .where(
-            e.c.action.in_(["login", "4624", "4625"]),
+            e.c.action.in_(["login", "4624", "4625", "vpn_login"]),
             e.c.outcome.in_(["failure", "success"]),
         )
     )

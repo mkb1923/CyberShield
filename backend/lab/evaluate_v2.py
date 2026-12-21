@@ -114,8 +114,11 @@ def test_evaluate(world):  # noqa: F811
         ]
         events_in += len(history)
         deliver(cl, history, timings)
-        with scope(org), m.db.connect() as c:
+        with scope(org), m.db.begin() as c:
             marks[slot] = c.scalar(sa.select(sa.func.max(e.c.raw_id))) or 0
+            # History is a past, already triaged period: close its incidents so
+            # they do not absorb new evidence (an open incident extends).
+            c.execute(cases.update().values(status="closed"))
         late = []
         for offset in range(0, len(items), 10):
             chunk = items[offset : offset + 10]
@@ -137,6 +140,7 @@ def test_evaluate(world):  # noqa: F811
                         alerts.c.id,
                         alerts.c.severity,
                         sa.func.coalesce(cases.c.parent, cases.c.id),
+                        alerts.c.details["context_points"].as_integer(),
                     )
                     .select_from(
                         e.join(links, links.c.raw_id == e.c.raw_id)
@@ -155,12 +159,12 @@ def test_evaluate(world):  # noqa: F811
             hosts[(s.org, h)] = s
     found = defaultdict(list)
     background_alerts = set()
-    for slot, host, account, rule, dim, key, aid, sev, root_id in rows:
+    for slot, host, account, rule, dim, key, aid, sev, root_id, ctx in rows:
         s = hosts.get((slot, host))
         if s is None or (account or "").startswith("bg"):
             background_alerts.add((slot, aid))
             continue
-        found[s.sid].append((rule, dim, key, aid, sev, root_id))
+        found[s.sid].append((rule, dim, key, aid, sev, root_id, ctx))
     results = defaultdict(list)
     per_rule = defaultdict(lambda: [0, 0])
     duplicate = alerts_total = multi = grouped = 0
@@ -188,7 +192,7 @@ def test_evaluate(world):  # noqa: F811
                     s.category,
                     s.variant,
                     s.label,
-                    sorted({(x[0], x[4]) for x in hits}),
+                    sorted({(x[0], x[4], x[6]) for x in hits}),
                 ]
             )
     summary = dict(

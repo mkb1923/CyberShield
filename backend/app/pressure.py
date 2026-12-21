@@ -6,6 +6,8 @@ import sqlalchemy as sa
 from .schema_v3 import e
 from .util import aware
 
+AUTH = ("login", "4624", "4625", "vpn_login")
+
 
 class PressureCapacity(RuntimeError):
     """Stop before the database bind limit. The worker records the class."""
@@ -85,7 +87,7 @@ def run(c, rules, version, events, cfg):
         groups = defaultdict(list)
         for x in events:
             if (
-                x.action in ("login", "4624", "4625")
+                x.action in AUTH
                 and x.outcome in ("failure", "success")
                 and x.occurred_at
                 and x.account
@@ -107,7 +109,7 @@ def run(c, rules, version, events, cfg):
                     e.c[dim] == key,
                     e.c.account.is_not(None),
                     e.c.src_ip.is_not(None),
-                    e.c.action.in_(("login", "4624", "4625")),
+                    e.c.action.in_(AUTH),
                     e.c.outcome.in_(("failure", "success")),
                     e.c.occurred_at.between(min(times) - span, max(times) + span),
                 )
@@ -163,6 +165,136 @@ def run(c, rules, version, events, cfg):
                     threshold,
                     55,
                     75 if success else 60,
+                    details,
+                )
+            )
+    out.extend(long_window(c, rules, version, events, cfg))
+    return out
+
+
+LONG = dict(
+    account=("low_and_slow", "pressure_long_failures"),
+    src_ip=("slow_spray", "pressure_long_accounts"),
+    host=("multi_account_host", "pressure_long_accounts"),
+)
+
+
+def long_window(c, rules, version, events, cfg):
+    """Slow attempts below short-window thresholds, from unfamiliar sources only.
+
+    A failure counts when the account never logged in successfully from that
+    address or its /24 (/64) in the 30 days before. ``account`` needs
+    ``pressure_long_failures`` such failures spread over at least an hour;
+    ``src_ip`` and ``host`` need ``pressure_long_accounts`` distinct accounts
+    over at least 30 minutes (``host`` also needs three addresses).
+    """
+    from .auth_context import familiar_pairs, is_familiar
+    from .detection import allowed
+    from .engine import raise_alert
+
+    exempt = allowed(rules)
+    span = timedelta(hours=cfg.pressure_long_hours)
+    fresh = [
+        x
+        for x in events
+        if x.action in AUTH
+        and x.outcome == "failure"
+        and x.occurred_at
+        and x.account
+        and x.src_ip
+        and not exempt(x.src_ip)
+    ]
+    out = []
+    for dim, (reason, setting) in LONG.items():
+        groups = defaultdict(list)
+        for x in fresh:
+            if getattr(x, dim):
+                groups[getattr(x, dim)].append(aware(x.occurred_at))
+        for key, times in groups.items():
+            rows = c.execute(
+                sa.select(
+                    e.c.raw_id, e.c.occurred_at, e.c.account, e.c.src_ip, e.c.host
+                )
+                .where(
+                    e.c[dim] == key,
+                    e.c.account.is_not(None),
+                    e.c.src_ip.is_not(None),
+                    e.c.action.in_(AUTH),
+                    e.c.outcome == "failure",
+                    e.c.occurred_at.between(min(times) - span, max(times) + span),
+                )
+                .order_by(e.c.occurred_at, e.c.raw_id)
+                .limit(30001)
+            ).all()
+            if len(rows) > 30000:
+                raise PressureCapacity("long window exceeds 30000 failures")
+            rows = [x for x in rows if not exempt(x.src_ip)]
+            if not rows:
+                continue
+            known = familiar_pairs(
+                c, {x.account for x in rows}, aware(rows[0].occurred_at)
+            )
+            seen, picked = set(), []
+            for x in rows:
+                sig = (x.occurred_at, str(x.src_ip), x.account, x.host)
+                if sig in seen or is_familiar(known, x.account, x.src_ip):
+                    continue
+                seen.add(sig)
+                picked.append(x)
+            need = getattr(cfg, setting)
+            best = None
+            window = deque()
+            for x in picked:
+                at = aware(x.occurred_at)
+                window.append(x)
+                while at - aware(window[0].occurred_at) > span:
+                    window.popleft()
+                accounts = {y.account for y in window}
+                sources = {str(y.src_ip) for y in window}
+                duration = (at - aware(window[0].occurred_at)).total_seconds()
+                if dim == "account":
+                    ok = len(window) >= need and duration >= 3600
+                    size = len(window)
+                else:
+                    ok = len(accounts) >= need and duration >= 1800
+                    ok = ok and (dim != "host" or len(sources) >= 3)
+                    size = len(accounts)
+                if ok and (best is None or size > best[0]):
+                    best = (size, list(window), len(sources), len(accounts), duration)
+            if not best:
+                continue
+            size, window, sources, accounts, duration = best
+            start, end = aware(window[0].occurred_at), aware(window[-1].occurred_at)
+            details = dict(
+                reason=reason,
+                distinct_peers=sources if dim != "src_ip" else accounts,
+                distinct_accounts=accounts,
+                distinct_sources=sources,
+                failures=len(window),
+                followed_by_success=False,
+                start=start.isoformat(),
+                end=end.isoformat(),
+                window_minutes=cfg.pressure_long_hours * 60,
+                explanation=(
+                    f"{key} · {reason} · {len(window)} failed logins from addresses "
+                    f"unfamiliar to the account, {accounts} account(s), {sources} "
+                    f"source(s), over {round(duration / 3600, 1)} h "
+                    f"({start.isoformat()} – {end.isoformat()})."
+                ),
+            )
+            out.append(
+                raise_alert(
+                    c,
+                    rules,
+                    version,
+                    "auth_pressure",
+                    dim,
+                    key,
+                    [x.raw_id for x in window],
+                    size,
+                    need,
+                    55,
+                    60,
                     details,
                 )
             )
