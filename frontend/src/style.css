@@ -2,23 +2,24 @@
    One accent colour, severity colours always paired with a text label,
    tabular numerals for figures, 4 px spacing scale. */
 :root {
-  --bg: #0b1017;
-  --bg2: #0f151e;
-  --panel: #131b26;
-  --panel2: #18212e;
-  --line: #243041;
-  --line2: #2f3d52;
-  --text: #e3e9f2;
-  --soft: #b5c0cf;
-  --muted: #8593a6;
-  --accent: #4cb4ff;
+  --bg: #0d1420;
+  --bg2: #111b2b;
+  --panel: #1c2939;
+  --panel2: #223349;
+  --line: #304055;
+  --line2: #425774;
+  --text: #f1f5f9;
+  --soft: #c2d0e1;
+  --muted: #a5b6cc;
+  --accent: #60a5fa;
   --accent-ink: #04121f;
   --crit: #ff5d6c;
   --high: #ff9a4d;
   --med: #f2c94c;
-  --low: #3ecf8e;
+  --low: #72b9ff;
+  --ok: #48d8a2;
   --info: #7aa7ff;
-  --radius: 8px;
+  --radius: 5px;
   --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
   --glass: rgba(11, 16, 23, 0.96);
   --code: #05080c;
@@ -89,7 +90,7 @@ small {
   white-space: nowrap;
 }
 .ok {
-  color: var(--low);
+  color: var(--ok);
 }
 .warn {
   color: var(--high);
@@ -101,7 +102,7 @@ em,
   font-style: normal;
 }
 .note {
-  color: var(--low);
+  color: var(--ok);
   margin: 8px 0;
 }
 
@@ -218,7 +219,7 @@ strong {
 }
 strong svg {
   color: var(--accent);
-  margin-right: 8px;
+  margin-inline-end: 8px;
   width: 24px;
   height: 27px;
 }
@@ -265,7 +266,7 @@ header.top {
   box-shadow: inset 0 -2px 0 var(--accent);
 }
 .me {
-  margin-left: auto;
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -281,7 +282,7 @@ header.top {
   background: var(--muted);
 }
 .dot.live {
-  background: var(--low);
+  background: var(--ok);
 }
 .dot.offline {
   background: var(--crit);
@@ -298,7 +299,7 @@ header.top {
 }
 .popover {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   top: 40px;
   width: 380px;
   max-height: 420px;
@@ -364,7 +365,7 @@ main.content {
   color: var(--muted);
 }
 .live.live {
-  color: var(--low);
+  color: var(--ok);
   border-color: #1f5d43;
 }
 .live.offline {
@@ -441,7 +442,7 @@ section {
 .stat {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-left: 3px solid var(--line2);
+  border-inline-start: 3px solid var(--line2);
   border-radius: var(--radius);
   padding: 12px 14px;
   display: grid;
@@ -467,16 +468,16 @@ section {
   color: var(--muted);
 }
 .stat.crit {
-  border-left-color: var(--crit);
+  border-inline-start-color: var(--crit);
 }
 .stat.crit b {
   color: var(--crit);
 }
 .stat.high {
-  border-left-color: var(--high);
+  border-inline-start-color: var(--high);
 }
 .stat.okay {
-  border-left-color: var(--low);
+  border-inline-start-color: var(--ok);
 }
 
 /* Severity / state / tags */
@@ -540,7 +541,7 @@ section {
 }
 .s-resolved,
 .s-closed {
-  color: var(--low);
+  color: var(--ok);
   border-color: #1f5d43;
 }
 .a-pending_approval,
@@ -549,7 +550,7 @@ section {
   border-color: #6a4223;
 }
 .a-executed {
-  color: var(--low);
+  color: var(--ok);
   border-color: #1f5d43;
 }
 .a-rejected,
@@ -560,7 +561,7 @@ section {
   color: var(--info);
 }
 .v-verified {
-  color: var(--low);
+  color: var(--ok);
   border-color: #1f5d43;
 }
 .v-heuristic {
@@ -571,7 +572,7 @@ section {
   color: var(--crit);
 }
 .outcome.success {
-  color: var(--low);
+  color: var(--ok);
 }
 
 /* Tooltips (CSS only, keyboard reachable) */
@@ -622,7 +623,7 @@ section {
 table {
   width: 100%;
   border-collapse: collapse;
-  text-align: left;
+  text-align: start;
   font-size: 13px;
 }
 th,
@@ -813,7 +814,7 @@ figcaption {
   width: 9px;
   height: 9px;
   border-radius: 2px;
-  margin-right: 5px;
+  margin-inline-end: 5px;
   background: currentColor;
 }
 .legend i.crit,
@@ -901,7 +902,7 @@ figcaption {
   align-items: center;
 }
 .donut li b {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .hbars {
   list-style: none;
@@ -973,7 +974,7 @@ figcaption {
   color: var(--high);
 }
 .breakdown td.down {
-  color: var(--low);
+  color: var(--ok);
 }
 .breakdown small {
   color: var(--muted);
@@ -1009,7 +1010,7 @@ figcaption {
 }
 .recs {
   margin: 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
   color: var(--soft);
   display: grid;
   gap: 4px;
@@ -1032,7 +1033,7 @@ figcaption {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--low);
+  background: var(--ok);
 }
 .health li.bad i {
   background: var(--crit);
@@ -1134,7 +1135,7 @@ figcaption {
   list-style: none;
   margin: 0;
   padding: 0 0 0 14px;
-  border-left: 2px solid var(--line2);
+  border-inline-start: 2px solid var(--line2);
   display: grid;
   gap: 12px;
 }
@@ -1148,7 +1149,7 @@ figcaption {
 .timeline li::before {
   content: "";
   position: absolute;
-  left: -20px;
+  inset-inline-start: -20px;
   top: 6px;
   width: 10px;
   height: 10px;
@@ -1300,27 +1301,28 @@ pre {
     grid-template-columns: 1fr 1fr;
   }
   .me {
-    margin-left: 0;
+    margin-inline-start: 0;
   }
 }
 
 /* V9 · sidebar shell, light theme, new screens */
 [data-theme="light"] {
-  --bg: #f4f6f9;
-  --bg2: #eef1f5;
+  --bg: #edf2f7;
+  --bg2: #f8fafc;
   --panel: #ffffff;
   --panel2: #f0f3f7;
   --line: #d9dfe7;
   --line2: #c5cdd8;
-  --text: #17202b;
+  --text: #0f172a;
   --soft: #3a4656;
-  --muted: #5d6b7d;
-  --accent: #0a66c2;
+  --muted: #52657e;
+  --accent: #2563eb;
   --accent-ink: #ffffff;
   --crit: #c4202f;
   --high: #b45309;
   --med: #8a6d00;
-  --low: #13804f;
+  --low: #2563eb;
+  --ok: #087549;
   --info: #2f5bd3;
   --glass: rgba(255, 255, 255, 0.96);
   --code: #f3f5f8;
@@ -1339,7 +1341,7 @@ pre {
   height: 100vh;
   overflow-y: auto;
   background: var(--bg2);
-  border-right: 1px solid var(--line);
+  border-inline-end: 1px solid var(--line);
   padding: 14px 10px;
   display: grid;
   align-content: start;
@@ -1370,10 +1372,10 @@ pre {
 .skip,
 .sr {
   position: absolute;
-  left: -9999px;
+  width:1px; height:1px; clip-path:inset(50%);overflow:hidden;
 }
 .skip:focus {
-  left: 12px;
+  width:auto;height:auto;clip-path:none;inset-inline-start:12px;
   top: 8px;
   z-index: 50;
   background: var(--panel);
@@ -1401,7 +1403,7 @@ pre {
 }
 .card ol,
 .runlog {
-  padding-left: 20px;
+  padding-inline-start: 20px;
   margin: 8px 0;
 }
 button.link {
@@ -1462,16 +1464,16 @@ label.check { display: flex; gap: 8px; align-items: center; }
 .graph .node.on circle { stroke: var(--accent); stroke-width: 3; }
 .graph .node.alert circle { fill: #e5534b; }
 .graph .node.account circle { fill: #c69026; }
-.graph .node.ip circle { fill: #4cb4ff; }
+.graph .node.ip circle { fill: #60a5fa; }
 .graph .node.host circle { fill: #57ab5a; }
 .graph .legend { display: flex; gap: 16px; font-size: 12px; margin: 6px 0; }
 .graph .legend .lg { display: inline-flex; align-items: center; gap: 5px; }
 .graph .legend .lg::before { content: ""; width: 9px; height: 9px; border-radius: 50%; }
 .graph .legend .lg.alert::before { background: #e5534b; }
 .graph .legend .lg.account::before { background: #c69026; }
-.graph .legend .lg.ip::before { background: #4cb4ff; }
+.graph .legend .lg.ip::before { background: #60a5fa; }
 .graph .legend .lg.host::before { background: #57ab5a; }
-.graph .pick { border-left: 3px solid var(--accent); padding: 6px 10px; margin-top: 8px; }
+.graph .pick { border-inline-start: 3px solid var(--accent); padding: 6px 10px; margin-top: 8px; }
 pre.handover { white-space: pre-wrap; border: 1px solid var(--line); border-radius: 8px; padding: 10px; max-height: 340px; overflow: auto; }
 form.review label { display: block; margin-bottom: 6px; }
 form.review textarea { width: 100%; }

@@ -6,7 +6,7 @@ const LEVEL: Record<string, string> = { Kritik: "crit", Yüksek: "high", Orta: "
 
 export function Sev({ value, score }: { value: string; score?: number | null }) {
   return (
-    <span className={"sev " + (LEVEL[value] || "low")} title={ui("Önem derecesi: ") + value}>
+    <span className={"sev " + (LEVEL[value] || "low")} title={ui("Önem derecesi") + ": " + ui(value)}>
       {ui(value)}
       {score !== undefined && score !== null && <b>{score}</b>}
     </span>

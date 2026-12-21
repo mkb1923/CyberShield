@@ -2,6 +2,8 @@ import { ui, locale as languageTag } from "./i18n";
 import { useState, useEffect, FormEvent, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
+import "./enterprise.css";
+import { Icon } from "./icons";
 import { Keys } from "./Operations";
 import Logs from "./Logs";
 import Soc from "./Soc";
@@ -11,7 +13,7 @@ import Intel from "./Intel";
 import ResponseCenter from "./Response";
 import Reports from "./Reports";
 import System from "./System";
-import { call, short, useLive } from "./api";
+import { ApiError, call, short, useLive } from "./api";
 import { currentLanguage, languages, selectLanguage } from "./i18n";
 import { MfaStep, QueueMonitor, ReauthDialog, Security } from "./V10";
 import { ApprovalInbox, AuditVerifications, ConnectorCatalog, CorrelationPanel, GovernanceSettings } from "./Workbench";
@@ -66,7 +68,7 @@ function Bell() {
   return (
     <div className="bell">
       <button className="ghost" aria-expanded={open} aria-label={ui("Bildirimler") + ", " + (data?.unread || 0) + ui(" okunmamış")} onClick={() => setOpen(!open)}>
-        {ui("Bildirimler")} {data?.unread ? <span className="count">{data.unread}</span> : null}
+        <Icon name="bell" /> {data?.unread ? <span className="count">{data.unread}</span> : null}
       </button>
       {open && (
         <div className="popover" role="dialog" aria-label={ui("Bildirimler")}>
@@ -107,36 +109,64 @@ function Shell({ user, route, children, logout, busy }: { user: User; route: str
   const live = useLive();
   const current = route.slice(1).split("/")[0] || "dashboard";
   const [theme, toggleTheme] = useTheme();
+  const [compact, setCompact] = useState(localStorage.getItem("cs-nav") === "compact");
+  const [open, setOpen] = useState(false);
+  const [mobile,setMobile] = useState(matchMedia("(max-width: 900px)").matches);
+  useEffect(()=>{
+    const query = matchMedia("(max-width: 900px)");
+    const resize = () => {setMobile(query.matches);setOpen(false)};
+    query.addEventListener("change",resize);
+    return ()=>query.removeEventListener("change",resize);
+  },[]);
+  useEffect(()=>{
+    if(open) document.querySelector<HTMLElement>(".side [aria-current]")?.focus();
+  },[open]);
+  const toggle = () => {
+    if(mobile) {setOpen(!open); return;}
+    localStorage.setItem("cs-nav",compact?"full":"compact");
+    setCompact(!compact);
+  };
+  const expanded = mobile?open:!compact;
+  const control = <button className="ghost nav-toggle" aria-controls="navigation" aria-expanded={expanded}
+    aria-label={ui(expanded?"Menüyü daralt":"Menüyü genişlet")} onClick={toggle}><Icon name="menu"/></button>;
+  const groups: Record<string,string> = {dashboard:"Operasyonlar",assets:"Koruma",reports:"Yönetim"};
   return (
-    <div className="app">
+    <div className={"app"+(!expanded?" compact":"")+(open?" nav-open":"")} onKeyDown={e=>{
+      if(e.key==="Escape"&&open){setOpen(false);requestAnimationFrame(()=>document.querySelector<HTMLElement>(".top .nav-toggle")?.focus());}
+    }}>
       <ReauthDialog />
-      <a className="skip" href="#main">{ui("İçeriğe geç")}</a>
-      <aside className="side">
-        {brand}
+      <a className="skip" href="#main" inert={open}>{ui("İçeriğe geç")}</a>
+      {open && <div className="scrim" onClick={()=>setOpen(false)}/>}
+      <aside className="side" id="navigation" inert={mobile&&!open}>
+        <div className="brandrow">{brand}{mobile&&control}</div>
         <nav className="jump" aria-label={ui("Ana menü")}>
           {PAGES.map(([key, , tr]) => (
-            <a key={key} aria-current={current === key ? "page" : undefined} href={"#" + key} data-no-translate>
-              {ui(tr)}
-            </a>
+            <div key={key}>
+              {groups[key] && <div className="navgroup">{ui(groups[key])}</div>}
+              <a aria-current={current === key ? "page" : undefined} href={"#" + key} onClick={()=>setOpen(false)} title={ui(tr)} aria-label={ui(tr)}>
+                <Icon name={key}/><span>{ui(tr)}</span>
+              </a>
+            </div>
           ))}
         </nav>
+        <div className="profile"><span className="avatar">{user.name.slice(0,2).toUpperCase()}</span>
+        <div><bdi>{user.name}</bdi><small>{ui(({Admin:"Yönetici",Analyst:"Analist",Viewer:"İzleyici"})[user.role] || user.role)}</small></div></div>
       </aside>
-      <div className="mainwrap">
+      <div className="mainwrap" inert={open}>
       <header className="top">
+        {control}
         <GlobalSearch />
         <div className="me">
           <OrgSwitch />
           <button className="ghost" aria-label={theme === "dark" ? ui("Açık temaya geç") : ui("Koyu temaya geç")} onClick={toggleTheme}>
-            {theme === "dark" ? "☀" : "☾"}
+            <Icon name={theme === "dark" ? "sun" : "moon"}/>
           </button>
           <LanguagePicker />
           <span className={"dot " + live} title={live === "live" ? ui("Canlı bağlantı") : ui("Canlı bağlantı yok")} />
           <Bell />
-          <b>
-            {user.name} · {user.role}
-          </b>
-          <button className="ghost" disabled={busy} onClick={logout}>
-            {ui("Çıkış")}
+
+          <button className="ghost" disabled={busy} onClick={logout} title={ui("Çıkış")} aria-label={ui("Çıkış")}>
+            <Icon name="exit"/>
           </button>
         </div>
       </header>
@@ -145,22 +175,11 @@ function Shell({ user, route, children, logout, busy }: { user: User; route: str
     </div>
   );
 }
-const brand = (
-  <strong>
-    <svg
-      width="30"
-      height="34"
-      viewBox="0 0 30 34"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-    >
-      <path d="M15 2 28 7v9q0 10-13 16Q2 26 2 16V7Z" />
-      <path d="m9 16 4 4 8-9" />
-    </svg>
-    Cyber<span>Shield</span>
-  </strong>
-);
+const brand = <strong className="brand" dir="ltr">
+  <svg viewBox="0 0 32 36" fill="none" aria-hidden="true">
+    <path d="M16 2 30 7v9c0 9-7 14-14 18C9 30 2 25 2 16V7Z" fill="currentColor"/>
+    <path d="M23 12 16 9l-7 3v7l7 5 6-4M15 16h12" stroke="var(--bg2)" strokeWidth="3"/>
+  </svg><span>Cyber<b>Shield</b></span></strong>;
 function App() {
   const [route, go] = useState(location.hash);
   useEffect(() => {
@@ -215,7 +234,7 @@ function App() {
     setReady(true);
   }
   async function enter(u: User | { mfa_required: true; challenge: string }) {
-    if ("mfa_required" in u) {
+    if ("challenge" in u) {
       setChallenge(u.challenge);
       return;
     }
@@ -232,9 +251,9 @@ function App() {
     };
     window.addEventListener("shield:mfa-setup", toSecurity);
     void run(async () => {
+      const callback = location.pathname === "/oidc/callback";
       try {
         const params = new URLSearchParams(location.search);
-        const callback = location.pathname === "/oidc/callback";
         if (callback) history.replaceState(null, "", "/");
         setSso((await api<{enabled: boolean}>("oidc/status")).enabled);
         if (callback) {
@@ -243,7 +262,7 @@ function App() {
         }
         await enter(await api<User>("me"));
       } catch (e) {
-        if (!(e instanceof Error && e.message === "Oturum gerekli")) throw e;
+        if (callback || !(e instanceof ApiError) || e.status !== 401) throw e;
       }
     });
     return () => {

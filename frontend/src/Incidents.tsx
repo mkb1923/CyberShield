@@ -173,7 +173,7 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
               <nav className="tabs" role="tablist">
                 {["Özet", "Çalışma alanı", "İnceleme masası", "Zaman çizelgesi", "Kanıt", "Alarmlar", "Yanıt"].map((t) => (
                   <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
-                    {t}
+                    {ui(t)}
                     {t === "Alarmlar" ? " (" + d.alerts.length + ")" : t === "Kanıt" ? " (" + (d.evidence.length + d.items.filter((x) => !x.removed_at).length) + ")" : ""}
                   </button>
                 ))}
