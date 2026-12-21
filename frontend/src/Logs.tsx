@@ -18,7 +18,7 @@ async function request<T>(url:string,init?:RequestInit):Promise<T>{
   const response=await fetch("/api/"+url,init);
   if(response.status===401) window.dispatchEvent(new Event("expired"));
   const data=await response.json().catch(()=>null);
-  if(!response.ok || !data) throw Error(data?.detail || "İstek tamamlanamadı");
+  if(!response.ok || !data) throw Error(ui(typeof data?.detail==="string" ? data.detail : "İstek başarısız"));
   return data;
 }
 

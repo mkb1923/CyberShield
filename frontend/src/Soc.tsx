@@ -1,9 +1,9 @@
-import { ui, locale as languageTag } from "./i18n";
+import { incidentTitle, number, ui, locale as languageTag } from "./i18n";
 import { t } from "./t";
 import { useState } from "react";
 import { ago, short, useResource } from "./api";
 import { SlaWorkload } from "./V9";
-import { Bars, Donut, Empty, HBars, Line, Panel, Sev, Stat, State, View } from "./ui";
+import { CopyValue, Bars, Donut, Empty, HBars, Line, Panel, Sev, Stat, State, View } from "./ui";
 
 type Trend = { t: string; Kritik: number; Yüksek: number; Orta: number; Düşük: number; n: number; risk_max: number; risk_avg: number; failures: number; successes: number; events: number };
 type Service = { ok: boolean; at: string | null; age_seconds: number | null; detail: Record<string, unknown> | null };
@@ -72,17 +72,57 @@ export function HealthStrip({ health }: { health: Health }) {
   );
 }
 
+function Activity({rows,labels}:{rows:Trend[];labels:string[]}) {
+  const [index,select] = useState<number>();
+  const visible = Math.min(index ?? rows.length-1,rows.length-1);
+  const peak = Math.max(1,...rows.map(row=>row.events));
+  if(!rows.length || !rows.some(row=>row.events))return <Empty>{ui("Veri yok")}</Empty>;
+  const points=rows.map((r,i)=>[i*600/Math.max(1,rows.length-1),134-130*r.events/peak]);
+  const path=points.map(p=>p.join(",")).join(" ");
+  const [x,y]=points[visible];
+  const summary=labels[visible]+" · "+number(rows[visible].events)+" "+ui("Olay");
+  return <figure className="activity" dir="ltr">
+    <div className="activity-head"><span>{ui("En yüksek")} {number(peak)}</span><bdi>{summary}</bdi></div>
+    <div className="plot">
+      <svg viewBox="0 0 600 136" preserveAspectRatio="none" role="img" aria-label={summary}>
+        {[4,36,69,101,134].map(v=><path key={v} stroke="var(--line)" d={`M0 ${v}H600`} />)}
+        <polygon points={"0,134 "+path+" 600,134"} fill="var(--accent)" opacity=".13"/>
+        <polyline points={path} stroke="var(--accent)" fill="none" strokeWidth="2" vectorEffect="non-scaling-stroke"/>
+        <path d={`M${x} 0V134`} stroke="var(--accent)" strokeDasharray="4 3"/>
+        <circle cx={x} cy={y} r="4" fill="var(--accent)" />
+      </svg>
+      <input type="range" min={0} max={rows.length-1} value={visible} aria-label={ui("Olay hacmi")} aria-valuetext={summary}
+        onChange={e=>select(Number(e.target.value))} onPointerMove={e=>{
+          const box=e.currentTarget.getBoundingClientRect();
+          select(Math.max(0,Math.round((e.clientX-box.left)/box.width*(rows.length-1))));
+        }}/>
+    </div>
+    <figcaption>{[0,.25,.5,.75,1].map(f=><span key={f}>{labels[Math.round((rows.length-1)*f)]}</span>)}</figcaption>
+  </figure>
+}
+
+function Priority() {
+  const {data,error,reload}=useResource<{items:{id:number;kind:string;title:string;severity:string;risk:number|null}[]}>("incidents?status=active&sort=risk&size=5");
+  return <Panel title={ui("Öncelikli vakalar")} actions={<a href="#incidents">{ui("Tümü")}</a>}>
+    <View data={data} error={error} retry={reload} empty={d=>!d.items.length}>{d=>
+      <div className="priority">{d.items.map(i=><a key={i.id} href={"#incidents/"+i.id}>
+        <bdi>#{i.id}</bdi><span title={incidentTitle(i.title,i.kind)}>{incidentTitle(i.title,i.kind)}</span><Sev value={i.severity} score={i.risk}/></a>)}</div>}
+    </View>
+  </Panel>
+}
+
 export default function Soc({ live }: { live: string }) {
   const [range, setRange] = useState("24h");
   const { data, error, reload } = useResource<Overview>("soc/overview?range=" + range, [range]);
   return (
-    <div className="page">
+    <div className="page overview">
       <div className="pagehead">
         <div>
           <small>{ui("CYBERSHIELD / SOC")}</small>
           <h1>{ui("Güvenlik operasyonları")}</h1>
         </div>
         <div className="tools">
+          {data && <small className="fresh">{ui("Son güncelleme")} · {short(data.generated_at)}</small>}
           <span className={"live " + live} role="status">
             {live === "live" ? ui("Canlı") : live === "offline" ? ui("Bağlantı yok · yeniden deneniyor") : ui("Bağlanıyor")}
           </span>
@@ -105,13 +145,21 @@ export default function Soc({ live }: { live: string }) {
           const offenses = d.detection;
           return (
             <>
-              <div className="stats">
-                <Stat label={ui("Kritik açık vaka")} value={c.critical_open} tone={c.critical_open ? "crit" : ""} hint={c.unassigned + ui(" atanmamış aktif vaka")} tip={ui("Durumu çözülmemiş ve önem derecesi Kritik olan ana vakalar.")} />
-                <Stat label={ui("Aktif vaka")} value={c.active_incidents} hint={"Açık · inceleniyor · kontrol altında"} />
-                <Stat label={ui("Alarm")} value={c.alerts} hint={"Seçili aralıkta tespit edilen"} />
-                <Stat label={ui("Olay")} value={c.events.toLocaleString(languageTag())} hint={c.unique_sources + ui(" farklı kaynak IP")} />
-                <Stat label={ui("Başarısız giriş")} value={c.failed_logins.toLocaleString(languageTag())} hint={c.successful_logins + ui(" başarılı giriş")} />
-                <Stat label={ui("Onay bekleyen yanıt")} value={c.pending_approvals} tone={c.pending_approvals ? "high" : ""} hint={<a href="#response">{ui("Yanıt merkezine git")}</a>} />
+              <div className="stats metrics">
+                <a href="#incidents/critical"><Stat label={ui("Kritik açık vaka")} value={number(c.critical_open)} tone="crit" /></a>
+                <a href="#incidents"><Stat label={ui("Aktif vaka")} value={number(c.active_incidents)}/></a>
+                <a href="#threats"><Stat label={ui("Alarm")} value={number(c.alerts)} tone="high"/></a>
+                <a href="#logs"><Stat label={ui("Olay")} value={number(c.events)}/></a>
+                <Stat label={ui("Başarısız giriş")} value={number(c.failed_logins)}/>
+                <a href="#response"><Stat label={ui("Onay bekleyen yanıt")} value={number(c.pending_approvals)}/></a>
+              </div>
+              <div className="grid g3">
+                <Panel className="span2" title={ui("Olay hacmi")} actions={<a href="#logs">{ui("Loglar")}</a>}>
+                  <Activity key={d.range} rows={d.trend} labels={labels}/>
+                </Panel>
+                <Panel title={ui("Önem dağılımı")} tip={ui("Seçili aralıktaki alarmlar.")}>
+                  <Donut label={ui("Önem dağılımı")} parts={SEV_SERIES.map(([k,cls,l])=>({label:l,value:d.severity[k]||0,cls}))}/>
+                </Panel>
               </div>
               <div className="grid g3">
                 <Panel className="span2" title={ui("Alarm eğilimi ve risk")} tip={ui("Alarmlar tespit zamanına göre gruplanır. Çizgi, her dilimdeki en yüksek bağlamsal risk puanıdır.")}>
@@ -127,14 +175,12 @@ export default function Soc({ live }: { live: string }) {
                     <Empty>{ui("Bu aralıkta alarm yok.")}</Empty>
                   )}
                 </Panel>
-                <Panel title={ui("Önem dağılımı")} tip={ui("Seçili aralıktaki alarmlar.")}>
-                  <Donut label={ui("Önem dağılımı")} parts={SEV_SERIES.map(([k, cls, l]) => ({ label: l, value: d.severity[k] || 0, cls }))} />
-                </Panel>
+                <Priority/>
               </div>
               <div className="grid g3">
                 <Panel title={ui("Kimlik doğrulama etkinliği")} tip={ui("login, 4624 ve 4625 olayları. Linux tekrar sayıları ayrı olay olarak değil, tek kayıt olarak gösterilir.")}>
                   {d.trend.some((x) => x.failures || x.successes) ? (
-                    <Bars data={d.trend as unknown as Record<string, number>[]} series={[["failures", "crit", "Başarısız"], ["successes", "low", "Başarılı"]]} labels={labels} height={90} title={ui("Giriş denemeleri")} />
+                    <Bars data={d.trend as unknown as Record<string, number>[]} series={[["failures", "crit", "Başarısız"], ["successes", "ok", "Başarılı"]]} labels={labels} height={90} title={ui("Giriş denemeleri")} />
                   ) : (
                     <Empty>{ui("Bu aralıkta giriş olayı yok.")}</Empty>
                   )}
@@ -169,8 +215,8 @@ export default function Soc({ live }: { live: string }) {
                             <td>
                               <Sev value={a.severity} />
                             </td>
-                            <td>{a.title}</td>
-                            <td className="mono">{a.group_key}</td>
+                            <td>{ui(a.title)}</td>
+                            <td className="mono"><CopyValue value={a.group_key}/></td>
                             <td>{a.confidence ?? "—"}%</td>
                             <td>{a.risk_now}</td>
                             <td>
@@ -183,19 +229,19 @@ export default function Soc({ live }: { live: string }) {
                     </table>
                   )}
                 </Panel>
-                <Panel title={ui("Top Offenses")} tip={ui("Seçili aralıkta kurala göre alarm sayısı.")}>
+                <Panel title={ui("En fazla alarm üreten kurallar")} tip={ui("Seçili aralıkta kurala göre alarm sayısı.")}>
                   {!offenses.length ? (
                     <Empty>{ui("Alarm yok")}</Empty>
                   ) : (
                     <ul className="offenses">
                       {offenses.map((x) => (
                         <li key={x.rule}>
-                          <span>{x.title + " · " + x.alerts}</span>
+                          <span>{ui(x.title) + " · " + x.alerts}</span>
                         </li>
                       ))}
                     </ul>
                   )}
-                  <h3>{ui("Recent Incidents")}</h3>
+                  <h3>{ui("Vakalar")}</h3>
                   {!d.recent.length ? (
                     <Empty>{ui("Vaka yok")}</Empty>
                   ) : (
@@ -227,7 +273,7 @@ export default function Soc({ live }: { live: string }) {
                       <tbody>
                         {d.detection.map((x) => (
                           <tr key={x.rule}>
-                            <td>{x.title}</td>
+                            <td>{ui(x.title)}</td>
                             <td>{x.alerts}</td>
                             <td>{x.avg_confidence}%</td>
                             <td>{x.suppressed}</td>

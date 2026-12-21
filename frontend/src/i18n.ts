@@ -43,3 +43,16 @@ export function selectLanguage(code: string) {
 }
 const numbers = new Intl.NumberFormat(locale());
 export const number = (value:number) => numbers.format(value);
+
+// Translate only the catalogue prefix of generated titles. The suffix is evidence.
+export function incidentTitle(title:string, kind:string) {
+  if (kind === "manual") return title;
+  const [rule,...rest]=title.split(" · ");
+  return [ui(rule),...rest].join(" · ");
+}
+export function notification(message:string) {
+  const sla=/^Vaka #(\d+) SLA süresini aştı$/.exec(message);
+  if(sla) return ui("Vaka")+" #"+sla[1]+" · "+ui("SLA süresini aştı");
+  if(message.startsWith("Öncelikli yanıt · ")) return ui("Öncelikli yanıt")+message.slice("Öncelikli yanıt".length);
+  return message;
+}

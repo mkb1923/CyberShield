@@ -87,3 +87,32 @@ button,.button{font-weight:600}
  .stats.inner{grid-template-columns:repeat(2,minmax(0,1fr))}
  .tools{gap:5px}
 }
+.overview .fresh{letter-spacing:normal;color:var(--muted);text-transform:none;font-weight:500}
+.metrics{grid-template-columns:repeat(6,minmax(0,1fr));gap:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+.metrics a{color:inherit;text-decoration:none}
+.metrics .stat{padding:14px 16px;height:100%;border:0;border-inline-end:1px solid var(--line);border-radius:0;background:none;grid-template-rows:1fr auto;gap:5px}
+.metrics .stat b{font-size:26px;line-height:1.2}
+.metrics a:hover{background:var(--selected)}
+.metrics .stat.crit b{color:var(--crit)}
+.metrics .stat.high b{color:var(--high)}
+.metrics .stat span{color:var(--soft)}
+.overview .grid{align-items:stretch}
+.activity{margin:0}
+.activity-head,.activity figcaption{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:11px}
+.activity-head bdi{color:var(--accent);font-size:12px}
+.plot{position:relative;margin:8px 3px}
+.plot svg{display:block;overflow:visible;width:100%;height:139px}
+.plot input{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;opacity:0;margin:0}
+.plot:focus-within{outline:2px solid var(--accent)}
+.priority a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);text-decoration:none}
+.priority a>span:first-of-type{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.priority a:hover span:first-of-type{color:var(--accent)}
+.priority a:last-child{border:0}
+.chart rect.ok{fill:var(--ok)}
+.legend i.ok{background:var(--ok)}
+.copy-value{display:inline-flex;gap:5px;align-items:center;background:none;color:var(--accent);padding:0;border:0;font:inherit}
+.copy-value .icon{width:13px}
+.copy-value span{font-size:11px}
+.skeleton{display:block;height:12px;width:35%;background:var(--line);border-radius:3px}
+@media(max-width:1200px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics .stat{padding:10px 12px}.metrics .stat b{font-size:22px}.overview .fresh{width:100%}}

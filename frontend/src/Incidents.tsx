@@ -1,4 +1,4 @@
-import { ui } from "./i18n";
+import { incidentTitle, ui } from "./i18n";
 import { IncidentWorkbench } from "./Workbench";
 import { FormEvent, useEffect, useState } from "react";
 import { IncidentWorkspace } from "./V9";
@@ -129,7 +129,7 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
                     {ui("VAKA #")}{inc.id} · {inc.kind === "manual" ? "Manuel · " + (inc.created_by || "") : ui("Otomatik")}
                     {inc.reopened ? " · " + inc.reopened + ui(" kez yeniden açıldı") : ""}
                   </small>
-                  <h2>{inc.title}</h2>
+                  <h2>{incidentTitle(inc.title,inc.kind)}</h2>
                   <div className="row">
                     <Sev value={inc.severity} />
                     <State value={inc.status} />
@@ -163,7 +163,7 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
                     <option value="">{ui("Önem: otomatik (")}{inc.severity})</option>
                     {SEVERITIES.map((s) => (
                       <option key={s} value={s}>
-                        {ui("Önem:")} {s}
+                        {ui("Önem:")} {ui(s)}
                       </option>
                     ))}
                   </select>
@@ -186,7 +186,7 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
                   <Panel title={ui("Neden tespit edildi")}>
                     {d.alerts.map((a) => (
                       <p key={a.id}>
-                        <Sev value={a.severity} /> <b>{a.title}</b> {ui("· güven %")}{a.confidence ?? "—"} — {a.details?.explanation || "Açıklama yok."}
+                        <Sev value={a.severity} /> <b>{ui(a.title)}</b> {ui("· güven %")}{a.confidence ?? "—"} — {a.details?.explanation || "Açıklama yok."}
                       </p>
                     ))}
                   </Panel>
@@ -367,7 +367,7 @@ function Investigation({ id, owners, canEdit, role, onChange }: { id: number; ow
                       <tr key={a.id}>
                         <td>{a.id}</td>
                         <td>
-                          {a.title}
+                          {ui(a.title)}
                           <br />
                           <small className="muted">{a.details?.explanation}</small>
                         </td>
@@ -522,7 +522,7 @@ function NewIncident({ done }: { done: (id: number) => void }) {
 
 export default function Incidents({ role, route }: { role: string; route: string }) {
   const chosen = Number(route.split("/")[1]) || undefined;
-  const [filters, setFilters] = useState<Record<string, string>>({ status: "active", sort: "updated" });
+  const [filters, setFilters] = useState<Record<string, string>>({ status: "active", sort: "updated", severity:route==="incidents/critical"?"Kritik":"" });
   const [page, setPage] = useState(1);
   const [creating, setCreating] = useState(false);
   const path = "incidents?" + qs({ ...filters, page, size: 25 });
@@ -616,7 +616,7 @@ export default function Incidents({ role, route }: { role: string; route: string
                     {d.items.map((x) => (
                       <tr key={x.id} aria-selected={chosen === x.id} onClick={() => (location.hash = "incidents/" + x.id)}>
                         <td>
-                          <a href={"#incidents/" + x.id}>#{x.id}</a> {x.title}
+                          <a href={"#incidents/" + x.id}>#{x.id}</a> {incidentTitle(x.title,x.kind)}
                           {x.kind === "manual" && <span className="tag">{ui("Manuel")}</span>}
                         </td>
                         <td>

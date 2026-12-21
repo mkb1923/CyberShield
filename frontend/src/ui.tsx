@@ -1,3 +1,4 @@
+import { Icon } from "./icons";
 import { ui } from "./i18n";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { Risk, STATE_LABEL } from "./api";
@@ -42,10 +43,10 @@ export function Panel({ title, tip, actions, children, className }: { title?: Re
   );
 }
 
-export function Loading({ label = "Yükleniyor…" }: { label?: string }) {
+export function Loading({ label = ui("Yükleniyor…") }: { label?: string }) {
   return (
     <div className="placeholder" role="status" aria-live="polite">
-      <span className="spinner" aria-hidden />
+      <span className="skeleton" aria-hidden />
       {label}
     </div>
   );
@@ -269,7 +270,7 @@ export function Donut({ parts, label }: { parts: { label: string; value: number;
         <circle cx="21" cy="21" r="15.9" className="track" />
         {parts.map((p) => {
           const len = total ? (100 * p.value) / total : 0;
-          const el = <circle key={p.label} cx="21" cy="21" r="15.9" className={p.cls} pathLength="100" strokeDasharray={`${len} ${100 - len}`} strokeDashoffset={-offset} />;
+          const el = <circle key={p.label} cx="21" cy="21" r="15.9" className={p.cls} pathLength="100" strokeDasharray={`${len} ${100 - len}`} strokeDashoffset={-offset}><title>{ui(p.label)} · {p.value}</title></circle>;
           offset += len;
           return el;
         })}
@@ -322,4 +323,14 @@ export function Field({ label, children, tip }: { label: string; children: React
       {children}
     </label>
   );
+}
+
+
+export function CopyValue({value}:{value:string}) {
+  const [state,setState]=useState("");
+  return <button className="copy-value" title={state||ui("Kopyala")} onClick={async e=>{
+    e.stopPropagation();
+    try{await navigator.clipboard.writeText(value);setState(ui("Kopyalandı"));}
+    catch{setState(ui("İşlem başarısız"));}
+  }}><bdi dir="ltr">{value}</bdi><Icon name="copy"/><span role="status">{state}</span></button>;
 }

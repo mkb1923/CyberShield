@@ -1,4 +1,4 @@
-import { ui, locale as languageTag } from "./i18n";
+import { notification, ui, locale as languageTag } from "./i18n";
 import { useState, useEffect, FormEvent, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -87,7 +87,7 @@ function Bell() {
                     <a href={"#incidents/" + n.incident} onClick={() => setOpen(false)}>
                       #{n.incident}
                     </a>{" "}
-                    {n.message} <small className="muted">{short(n.at)}</small>
+                    {notification(n.message)} <small className="muted">{short(n.at)}</small>
                   </li>
                 ))}
               </ul>
@@ -502,7 +502,7 @@ function App() {
                   )}
                 </section>
                 <section>
-                  <h2>{edit ? ui("Hesabı düzenle") : ui("Yeni kullanıcı")}</h2>
+                  <h2>{ui(edit ? "Hesabı düzenle" : "Yeni kullanıcı")}</h2>
                   <form key={edit?.id || "new"} onSubmit={save}>
                     <label>
                       {ui("Kullanıcı adı")}

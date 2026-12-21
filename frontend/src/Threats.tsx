@@ -85,11 +85,11 @@ function Rules() {
           >
             {GROUPS.map(([title, desc, fields]) => (
               <fieldset key={title}>
-                <legend>{title}</legend>
-                {desc && <p className="muted">{desc}</p>}
+                <legend>{ui(title)}</legend>
+                {desc && <p className="muted">{ui(desc)}</p>}
                 <div className="grid g4">
                   {fields.map(([k, label, tip]) => (
-                    <Field key={k} label={label} tip={tip || undefined}>
+                    <Field key={k} label={ui(label)} tip={tip ? ui(tip) : undefined}>
                       <input name={k} type="number" required defaultValue={Number(p.config[k])} min={(LIMITS[k] || [0, 80])[0]} max={(LIMITS[k] || [0, 80])[1]} />
                     </Field>
                   ))}
@@ -190,7 +190,7 @@ function AlertRow({ a }: { a: Alert }) {
           <Sev value={a.severity} score={a.score} />
         </td>
         <td>
-          <b>{a.title}</b>
+          <b>{ui(a.title)}</b>
           <br />
           <small className="muted">{a.details?.explanation}</small>
         </td>
@@ -322,7 +322,7 @@ export default function Threats({ admin }: { admin: boolean }) {
               .filter(([k]) => k !== "manual_report")
               .map(([k, v]) => (
                 <option key={k} value={k}>
-                  {v.title}
+                  {ui(v.title)}
                 </option>
               ))}
         </select>
