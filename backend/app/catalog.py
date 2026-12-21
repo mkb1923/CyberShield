@@ -37,7 +37,7 @@ RULES = {
     "auth_pressure": dict(
         title="Uzun süreli kimlik doğrulama etkinliği",
         category="credential_access",
-        mitre=[],
+        mitre=[T("T1110", "Brute Force", "Credential Access")],
         confidence=(60, 5, 85),
         actions=["Kaynakları, hizmet hesaplarını ve başarılı girişleri doğrulayın."],
     ),

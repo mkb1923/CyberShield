@@ -28,3 +28,10 @@ tests/e2e/node_modules/
 
 # Synthetic connector samples are part of the source (RFC 5737 data only).
 !samples/connectors/*.log
+
+# Backups and key material from scripts/backup-stack.* must never be committed.
+backups/
+*.dump
+keys.tgz
+roles.sql
+*.bundle

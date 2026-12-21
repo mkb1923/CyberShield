@@ -1,4 +1,18 @@
-# Değişiklik günlüğü
+# Changelog / Değişiklik günlüğü
+
+## 13.0.0 (2026-12-21)
+
+English entry; earlier entries are in Turkish. Full notes: docs/RELEASE_NOTES_V13.md.
+
+- Explainable contextual scoring for authentication alerts (signed, stored factors; `context_scoring` rule setting).
+- Long-window authentication pressure dimensions (account, source, host) and OpenVPN sign-ins as authentication.
+- Frozen V13 evaluation corpus and runner (`backend/lab/scenarios_v2.py`, `evaluate_v2.py`); results in docs/EVALUATION.md.
+- Backup/restore scripts with matching keys for bash and PowerShell; restore only into new projects.
+- Fixed: login HTTP 500 from a new address; proxy body limits below API limits; insights/worker deadlock under load; worker throughput regression; correlation cost for entities without alerts.
+- `auth_pressure` mapped to ATT&CK T1110; docs/ATTACK_COVERAGE.md.
+- 321 English interface strings corrected; layout fixes found in browser checks.
+- English README, architecture with Mermaid diagrams, Windows upgrade rehearsal guide, backup/DR guide, security and contribution guides, issue/PR templates, Dependabot.
+- Version 13.0.0; nginx 1.28-alpine base image.
 
 ## 12.0.2 (2026-12-21)
 
