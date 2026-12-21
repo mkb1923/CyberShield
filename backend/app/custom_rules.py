@@ -336,6 +336,38 @@ def register(m):
             )
         return dict(version=new)
 
+    @m.app.post("/api/rules/sigma/preview")
+    async def sigma_preview(req: Request):
+        import json
+        import yaml
+        from .sigma import translate
+
+        raw = bytearray()
+        async for part in req.stream():
+            if len(raw) + len(part) > 65536:
+                raise HTTPException(413, "64 KiB")
+            raw.extend(part)
+        try:
+            text = json.loads(raw)
+            if not isinstance(text, str):
+                raise ValueError("Expected YAML string")
+            return translate(text)
+        except (
+            yaml.YAMLError,
+            UnicodeError,
+            RecursionError,
+            TypeError,
+            json.JSONDecodeError,
+        ):
+            raise HTTPException(422, "Invalid YAML or JSON")
+        except ValueError as exc:
+            raise HTTPException(
+                422,
+                str(exc)[:160]
+                if type(exc) is ValueError
+                else "Invalid normalized rule",
+            )
+
     @m.app.post("/api/rules/custom/test")
     def test(data: TestRun):
         """Dry-run a definition against synthetic events; nothing is stored."""

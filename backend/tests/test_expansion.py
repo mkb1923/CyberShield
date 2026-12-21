@@ -143,3 +143,42 @@ def test_stop_controls_and_recovery(client):
     assert client.put(url, json=dict(active=False, reason="Checked")).status_code == 200
     assert client.get("/api/response/settings").json()["dry_run"]
     assert client.post("/api/response/actions", json=action).is_success
+
+
+def test_sigma_preview_and_synthetic_test(client):
+    login(client)
+    url = "/api/rules/sigma/preview"
+    doc = """title: Synthetic activity
+name: fixture_one
+license: CC0
+logsource: {category: normalized}
+level: high
+detection:
+  selection:
+    SourceIp|cidr: 192.0.2.0/24
+    User: [test, lab]
+    action|contains: log
+  condition: selection
+"""
+    result = client.post(url, json=doc)
+    assert result.is_success and result.json()["severity"] == "Yüksek"
+    events = [
+        dict(timestamp=T.isoformat(), action="login", src_ip=ip, account="lab")
+        for ip in ["192.0.2.9", "198.51.100.9"]
+    ]
+    tested = client.post(
+        "/api/rules/custom/test", json=dict(definition=result.json(), events=events)
+    )
+    assert tested.json()["matched_events"] == 1
+    for data in [
+        doc + "title: duplicate",
+        doc.replace("selection\n", "other\n"),
+        doc.replace("User", "Wrong"),
+        doc.replace("contains", "re"),
+        doc.replace("test, lab", "'*'"),
+        "a: &x [*x]",
+        "!!python/object:fixture {}",
+        "[" * 8 + "]" * 8,
+        "a" * 33000,
+    ]:
+        assert client.post(url, json=data).status_code == 422
