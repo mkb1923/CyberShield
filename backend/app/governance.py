@@ -190,7 +190,9 @@ _gov = sa.table("settings", sa.column("governance", sa.JSON))
 
 def governance(c):
     value = c.scalar(sa.select(_gov.c.governance).limit(1))
-    return Governance.model_validate({**DEFAULTS, **(value or {})})
+    return Governance.model_validate(
+        {**DEFAULTS, **{k: v for k, v in (value or {}).items() if k != "stop"}}
+    )
 
 
 def approval_started(run):
@@ -643,7 +645,8 @@ def register(m):
     def put_governance(data: Governance, req: Request):
         with m.db.begin() as c:
             m.lock_admin(c, req)
-            c.execute(_gov.update().values(governance=data.model_dump()))
+            stored = c.scalar(sa.select(_gov.c.governance)) or {}
+            c.execute(_gov.update().values(governance={**stored, **data.model_dump()}))
             audit(c, req, json.dumps(data.model_dump()), "settings")
         return data.model_dump()
 

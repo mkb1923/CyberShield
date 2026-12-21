@@ -142,8 +142,30 @@ def timeline(c, incident, actor, text):
         )
 
 
+class StopChange(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+    active: bool
+    reason: str = Field(min_length=3, max_length=250)
+
+
+def stop_state(c, lock=False):
+    from .governance import _gov
+
+    stmt = sa.select(_gov.c.governance)
+    if lock:
+        stmt = stmt.with_for_update(read=True)
+    stored = c.execute(stmt).scalar_one() or {}
+    return stored.get("stop", dict(active=False))
+
+
+def ensure_running(c):
+    if stop_state(c, True)["active"]:
+        raise HTTPException(409, "Acil durdurma etkin")
+
+
 def execute(c, row, actor):
     """Run an action. Returns (status, result)."""
+    ensure_running(c)
     act = row.action
     if act == "notify_admins":
         admins = list(
@@ -230,6 +252,7 @@ def execute(c, row, actor):
 
 
 def request_action(c, action, target, incident, alert, reason, actor, policy=None):
+    ensure_running(c)
     meta = ACTIONS[action]
     dry, _ = config(c)
     values = dict(
@@ -279,7 +302,7 @@ def request_action(c, action, target, incident, alert, reason, actor, policy=Non
 def evaluate(c, aid):
     """Apply enabled response policies to a new or updated alert."""
     a = c.execute(sa.select(alerts).where(alerts.c.id == aid)).one()
-    if a.rule == "manual_report":
+    if a.rule == "manual_report" or stop_state(c, True)["active"]:
         return []
     made = []
     for p in c.execute(
@@ -448,6 +471,7 @@ def register(m):
             if verdict == "approve":
                 from .governance import check_response_approval
 
+                ensure_running(c)
                 check_response_approval(c, row, actor)
             if verdict == "reject":
                 status, result = "rejected", dict(reason=reason)
@@ -557,18 +581,56 @@ def register(m):
         req.state.logged = True
         return {"ok": True}
 
+    @app.put("/api/response/stop")
+    def set_stop(data: StopChange, req: Request):
+        from .governance import _gov, governance
+
+        with m.db.begin() as c:
+            m.lock_admin(c, req)
+            old = stop_state(c)
+            if old["active"] == data.active:
+                raise HTTPException(409, "Durum zaten ayarlandı")
+            if (
+                not data.active
+                and governance(c).separation_of_duties
+                and old.get("actor") == req.state.actor
+            ):
+                raise HTTPException(403, "Başka bir yönetici gerekli")
+            state = dict(
+                active=data.active,
+                actor=req.state.actor,
+                at=now().isoformat(),
+                reason=data.reason,
+            )
+            prev = c.scalar(sa.select(_gov.c.governance)) or {}
+            c.execute(_gov.update().values(governance={**prev, "stop": state}))
+            c.execute(settings.update().values(dry_run=True))
+            req.state.category = "response"
+            req.state.target = f"emergency_stop={data.active}"
+            req.state.changes = dict(before=old, after=state)
+            m.record(c, req, 200)
+        req.state.logged = True
+        return state
+
     @app.get("/api/response/settings")
     def read_settings():
         with m.db.connect() as c:
             dry, nets = config(c)
+            stop = stop_state(c)
         return dict(
-            dry_run=dry, protected_networks=nets, actions=ACTIONS, severities=SEVERITIES
+            stop=stop,
+            dry_run=dry,
+            protected_networks=nets,
+            actions=ACTIONS,
+            severities=SEVERITIES,
         )
 
     @app.put("/api/response/settings")
     def write_settings(data: ResponseSettings, req: Request):
         with m.db.begin() as c:
             m.lock_admin(c, req)
+            if not data.dry_run:
+                ensure_running(c)
             c.execute(
                 settings.update().values(
                     dry_run=data.dry_run, protected_networks=data.protected_networks

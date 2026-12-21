@@ -116,3 +116,30 @@ def test_beyond_200_entities_and_1000_groups(client):
             "nginx",
         ]
         assert details["raw_links_truncated"] and details["evidence_truncated"]
+
+
+def test_stop_controls_and_recovery(client):
+    from tests.test_v10_governance import run_needing_approval, incident
+
+    login(client)
+    rid = run_needing_approval(client, incident(client))
+    url = "/api/response/stop"
+    action = dict(action="notify_admins", reason="Testing response")
+    assert (
+        client.put(url, json=dict(active=True, reason="Maintenance")).status_code == 200
+    )
+    assert client.post("/api/response/actions", json=action).status_code == 409
+    assert client.post(f"/api/playbooks/runs/{rid}/approve").status_code == 409
+    assert (
+        client.put(
+            "/api/response/settings", json=dict(dry_run=False, protected_networks=[])
+        ).status_code
+        == 409
+    )
+    assert client.put("/api/governance", json={"approval_hours": 5}).is_success
+    assert client.get("/api/response/settings").json()["stop"]["active"]
+    ingest(client, "linux", "\n".join(fails(12)))
+    assert alerts(client)
+    assert client.put(url, json=dict(active=False, reason="Checked")).status_code == 200
+    assert client.get("/api/response/settings").json()["dry_run"]
+    assert client.post("/api/response/actions", json=action).is_success

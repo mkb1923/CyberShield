@@ -66,3 +66,4 @@ Residual risks include application-controlled tenant settings, explicitly filter
 - Checkpoint 5f7bd35. Reviewed Phase 3 notes, 243-test baseline and documented evaluation caps. Existing installations remain separate.
 - Added opt-in auth_pressure with configurable spread, sustained and post-failure signals. Locked scenario generator, splits and thresholds after development smoke (1,200 rows). No threshold selection on held-out data.
 - Same 240 held-out scenarios, baseline/expanded F1 0.491/0.800. Both precision and recall 0.800 after expansion. Kept opt-in. Removed first-200 and last-three-day slicing. Ordered scans per touched entity found oldest match across 100k events. 1,002 alert groups preserved. Capacity exceptions roll back to worker retry.
+- Emergency stop persisted in tenant governance JSON, serialized with settings locks. Stop freezes approval, retry, manual and automatic actions. Recovery keeps dry-run. Added admin and cross-tenant tests.

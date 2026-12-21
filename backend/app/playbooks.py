@@ -291,6 +291,9 @@ def suggestions(c, inc):
 def advance(m, c, run, actor):
     """Execute steps from ``run.position`` until done, paused or failed."""
     from .incidents import write_history
+    from .response import ensure_running
+
+    ensure_running(c)
     from .notify import notify_members
 
     pb = c.execute(sa.select(playbooks).where(playbooks.c.id == run.playbook)).first()
@@ -502,6 +505,9 @@ def register(m):
     @m.app.post("/api/playbooks/{pid}/run")
     def run_playbook(pid: int, data: RunIn, req: Request):
         with m.db.begin() as c:
+            from .response import ensure_running
+
+            ensure_running(c)
             pb = visible(c, pid)
             if not pb.enabled:
                 raise HTTPException(409, "Playbook devre dışı")
@@ -574,6 +580,10 @@ def register(m):
             ).first()
             if not run:
                 raise HTTPException(404, "Çalıştırma bulunamadı")
+            if verb != "cancel":
+                from .response import ensure_running
+
+                ensure_running(c)
             if verb == "cancel":
                 if run.status in ("completed", "cancelled"):
                     raise HTTPException(409, "Çalıştırma zaten bitti")

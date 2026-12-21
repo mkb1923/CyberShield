@@ -24,3 +24,14 @@ def test_late_join_respects_rls(world):
     assert len(hits(a)) == 1 and not hits(b)
     assert hits(a)[0]["details"]["sources"] == ["linux", "nginx"]
     assert a.post("/api/hunt/search", json=window()).is_success
+
+
+def test_stop_isolation_and_authorization(world):
+    a, b, analyst = world["root"], world["bob"], world["alice"]
+    url = "/api/response/stop"
+    body = dict(active=True, reason="Safety exercise")
+    assert analyst.put(url, json=body).status_code == 403
+    assert a.put("/api/governance", json=dict(separation_of_duties=True)).is_success
+    assert a.put(url, json=body).is_success
+    assert not b.get("/api/response/settings").json()["stop"]["active"]
+    assert a.put(url, json=dict(active=False, reason="Resume")).status_code == 403
