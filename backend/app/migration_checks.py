@@ -30,6 +30,14 @@ def validate(c, revision):
         {"users", "audit_log", "settings", "events"}
     ):
         missing.append("existing application tables without an Alembic revision")
+    for start, table, column in [
+        (8, "ingestion_batches", "idempotency"),
+        (9, "audit_log", "org_id"),
+        (10, "audit_log", "chain_seq"),
+        (11, "users", "mfa_enabled"),
+    ]:
+        if version < start and (table, column) in columns:
+            missing.append(f"{table}.{column} already present before {start:03}")
     if version:
         require(
             "audit_log",

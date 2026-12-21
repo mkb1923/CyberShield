@@ -56,6 +56,9 @@ def next_rule_version(c):
     from .schema_v4 import versions
 
     if c.dialect.name == "postgresql":
+        # Settings locks are tenant-local, but rule versions are global.
+        # Take the lock before the MAX query so it sees the previous commit.
+        c.exec_driver_sql("SELECT pg_advisory_xact_lock(729138012)")
         return c.scalar(sa.text("SELECT cs_next_rule_version()"))
     return (c.scalar(sa.select(sa.func.max(versions.c.version))) or 0) + 1
 

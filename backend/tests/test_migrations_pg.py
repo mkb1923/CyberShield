@@ -129,3 +129,12 @@ def test_head_drift_and_concurrent_migrator(isolated):
         c.exec_driver_sql("ALTER TABLE audit_log DISABLE TRIGGER audit_chain")
     with pytest.raises(CommandError, match="audit functions/trigger.*events forced"):
         upgrade()
+
+
+def test_refuse_replaying_organization_backfill(isolated):
+    db, upgrade = isolated
+    upgrade("009")
+    with db.begin() as c:
+        c.exec_driver_sql("UPDATE alembic_version SET version_num='008'")
+    with pytest.raises(CommandError, match="already present before 009"):
+        upgrade()

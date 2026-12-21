@@ -436,3 +436,29 @@ def test_rollup_rebuild_as_owner_stays_within_one_org(world, pg):
         )
     owner.dispose()
     assert after == before == per_org and len(per_org) >= 2
+
+
+def test_parallel_rule_changes_and_ingest_retries(world):
+    from concurrent.futures import ThreadPoolExecutor
+
+    clients = [world["root"], world["bob"]]
+    configs = [cl.get("/api/rules").json()["config"] for cl in clients]
+
+    def change(i):
+        return clients[i].put("/api/rules", json=configs[i])
+
+    def submit(_):
+        return clients[0].post(
+            "/api/ingest?kind=linux",
+            content=line(2, "192.0.2.65"),
+            headers={"Idempotency-Key": "pg-retry-test", "Content-Type": "text/plain"},
+        )
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        changes = list(pool.map(change, range(2)))
+        assert all(r.status_code == 200 for r in changes)
+        assert len({cl.get("/api/rules").json()["version"] for cl in clients}) == 2
+        responses = list(pool.map(submit, range(4)))
+        assert all(r.status_code == 202 for r in responses)
+        assert len({r.json()["id"] for r in responses}) == 1
+        assert sum(bool(r.json().get("duplicate")) for r in responses) == 3

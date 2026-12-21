@@ -232,8 +232,15 @@ def register(m):
             raise HTTPException(422, "Geçersiz Idempotency-Key")
         try:
             return await run_in_threadpool(save, req, kind, zone, reference, lines, key)
-        except sa.exc.IntegrityError:
-            # A concurrent request with the same key won the race.
+        except sa.exc.IntegrityError as exc:
+            # Only retry a confirmed idempotency race, never unrelated failures.
+            diag = getattr(exc.orig, "diag", None)
+            if (
+                not key
+                or getattr(diag, "constraint_name", None)
+                != "ux_batches_org_idempotency"
+            ):
+                raise
             return await run_in_threadpool(save, req, kind, zone, reference, lines, key)
 
     @m.app.get("/api/logs")
