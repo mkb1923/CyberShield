@@ -9,6 +9,7 @@ feedback, not as verified ground truth.
 """
 
 import statistics
+from math import ceil
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
@@ -69,6 +70,9 @@ class Config(BaseModel):
     recurring_threshold: int = Field(3, ge=2, le=60)
     baseline_days: int = Field(14, ge=7, le=60)
     baseline_factor: float = Field(4.0, ge=1.5, le=100)
+    min_active_days: int = Field(7, ge=3, le=60)
+    host_baseline: int = Field(0, ge=0, le=1)
+    behavior_weight: int = Field(5, ge=0, le=15)
     baseline_min: int = Field(30, ge=5, le=100000)
 
 
@@ -448,60 +452,86 @@ def run(c, rules, version, fresh, raised):
                             f"{key} için son {cfg.recurring_days} günde {len(days)} farklı günde şüpheli etkinlik.",
                             dict(days=days),
                         )
-        # 7. Daily volume against the account's own baseline.
-        if dim == "account" and "corr_baseline_shift" in on:
+        if "corr_baseline_shift" in on and (
+            dim == "account" or (dim == "host" and cfg.host_baseline)
+        ):
             for key in sorted(times, key=str)[:200]:
-                anchor = max(times[key])
-                since = anchor.replace(hour=0, minute=0, second=0, microsecond=0)
-                out.extend(_baseline(c, rules, version, cfg, key, anchor, fire))
+                for day in sorted({t.date() for t in times[key]})[-3:]:
+                    since = datetime.combine(
+                        day, datetime.min.time(), tzinfo=timezone.utc
+                    )
+                    anchor = since + timedelta(days=1) - timedelta(microseconds=1)
+                    _baseline(c, cfg, dim, col, key, since, anchor, fire)
     return [x for x in out if x]
 
 
-def _baseline(c, rules, version, cfg, account, anchor, fire):
-    start = anchor - timedelta(days=cfg.baseline_days + 1)
-    day = sa.func.date(e.c.occurred_at)
+def profile(cfg, history, current):
+    """Robust daily activity on observed days. Coverage is not a probability."""
+    if len(history) < cfg.min_active_days or current < cfg.baseline_min:
+        return None
+    med = statistics.median(history)
+    mad = statistics.median(abs(x - med) for x in history)
+    threshold = max(
+        cfg.baseline_min, ceil(med * cfg.baseline_factor), ceil(med + 3 * 1.4826 * mad)
+    )
+    if med <= 0 or current < threshold:
+        return None
+    coverage = min(1, len(history) / cfg.baseline_days)
+    # Headroom above threshold saturates at twice the decision threshold.
+    score = min(100, round(50 * current / threshold))
+    return dict(
+        today=current,
+        median=med,
+        mad=mad,
+        history_days=len(history),
+        threshold_count=threshold,
+        coverage_pct=round(100 * coverage),
+        anomaly_score=score,
+        learning_days=cfg.baseline_days,
+    )
+
+
+def _baseline(c, cfg, dim, col, key, since, anchor, fire):
+    start = since - timedelta(days=cfg.baseline_days)
+    stamp = (
+        sa.func.timezone("UTC", e.c.occurred_at)
+        if c.dialect.name == "postgresql"
+        else e.c.occurred_at
+    )
+    day = sa.func.date(stamp)
     counts = {
         str(k): v
         for k, v in c.execute(
             sa.select(day, sa.func.count())
-            .where(
-                e.c.account == account,
-                e.c.occurred_at >= start,
-                e.c.occurred_at <= anchor,
-            )
+            .where(col == key, e.c.occurred_at.between(start, anchor))
             .group_by(day)
-        ).all()
+        )
     }
-    current = counts.pop(str(anchor.date()), 0)
-    history = list(counts.values())
-    if len(history) < 7 or current < cfg.baseline_min:
-        return []
-    med = statistics.median(history)
-    if med <= 0 or current < med * cfg.baseline_factor:
-        return []
-    ids = [
-        x
-        for (x,) in c.execute(
+    current = counts.pop(str(since.date()), 0)
+    stats = profile(cfg, list(counts.values()), current)
+    if not stats:
+        return
+    ids = list(
+        c.scalars(
             sa.select(e.c.raw_id)
-            .where(e.c.account == account, day == anchor.date())
+            .where(col == key, e.c.occurred_at.between(since, anchor))
             .order_by(e.c.raw_id.desc())
             .limit(200)
         )
-    ]
+    )
     fire(
         "corr_baseline_shift",
-        "account",
-        account,
+        dim,
+        key,
         [],
-        int(current),
-        int(med * cfg.baseline_factor),
+        current,
+        stats["threshold_count"],
         40,
-        f"{account}: bugün {current} olay; önceki {len(history)} günün medyanı {med:g} "
-        f"(×{cfg.baseline_factor:g} eşiği aşıldı).",
-        dict(today=current, median=med, history_days=len(history)),
+        f"{key} ({since.date()} UTC): {current} olay. {len(counts)} aktif günün medyanı {stats['median']:g}, "
+        f"MAD {stats['mad']:g}, eşik {stats['threshold_count']}.",
+        stats,
         ids=ids,
     )
-    return []
 
 
 class Suppress(BaseModel):
@@ -525,6 +555,8 @@ def register(m):
 
     @m.app.put("/api/correlations/config")
     def put_config(data: Config, req: Request):
+        if data.min_active_days > data.baseline_days:
+            raise HTTPException(422, "Asgari etkin gün sayısı öğrenme süresini aşamaz")
         unknown = set(data.enabled) - set(CORR)
         if unknown:
             raise HTTPException(422, "Bilinmeyen korelasyon")

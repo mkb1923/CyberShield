@@ -193,6 +193,22 @@ def assess(c, aid):
                 text="Kaynak IP, CyberShield izleme listesinde (doğrulanmamış, sezgisel).",
             )
         )
+    if a.rule == "corr_baseline_shift" and "anomaly_score" in (a.details or {}):
+        from .correlation import config
+
+        weight = config(c).behavior_weight
+        score = a.details["anomaly_score"]
+        coverage = a.details["coverage_pct"]
+        comps.append(
+            dict(
+                factor="behavior",
+                value=round(weight * score * coverage / 10000),
+                text=f"Davranış sapması {score}/100 × veri kapsamı %{coverage} × ağırlık {weight}.",
+                weight=weight,
+                anomaly_score=score,
+                coverage_pct=coverage,
+            )
+        )
     total = max(0, min(100, sum(x["value"] for x in comps)))
     context = dict(version=VERSION, components=comps, stored=total)
     c.execute(

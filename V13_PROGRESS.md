@@ -55,3 +55,4 @@ Residual risks include application-controlled tenant settings, explicitly filter
 ## Phase 3 — Security intelligence
 - Checkpoint 0a48b73. Existing engine, analytics, correlation, risk, incident, intel and playbook modules retained. Phase 2 reports 232 passes. Revalidation pending.
 - Correlation now filters event links by entity and event time, checks a later known endpoint for late arrivals, retains source evidence, handles later footholds and bounds incident overlap in both directions. Closed-alert cooldown defaults to zero. Five original correlation checks and two new checks passed. PostgreSQL 16 migration/tenant subset 27 passed when server and tests shared a network namespace.
+- Daily UTC profiles now use median, MAD and active-day coverage. Optional host profiles, configurable minimum history and a bounded behavior contribution use the existing audited config and risk breakdown. Nine focused checks passed.
