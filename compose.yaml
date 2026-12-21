@@ -67,7 +67,7 @@ services:
       ORIGIN: ${ORIGIN:-http://localhost:8080}
       TRUST_PROXY: ${TRUST_PROXY:-1}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      APP_VERSION: ${APP_VERSION:-12.0.2}
+      APP_VERSION: ${APP_VERSION:-13.0.0}
       CS_METRICS_TOKEN_FILE: /keys/metrics_token
       INTEL_FILE: ${INTEL_FILE:-}
       IP_FEED: ${IP_FEED:-}

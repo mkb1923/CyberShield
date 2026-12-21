@@ -22,11 +22,12 @@ against synthetic data; no external service was contacted.
 | ID | Severity | Area | Status |
 |---|---|---|---|
 | V13-01 | Medium (availability) | nginx allowed 16 KiB request bodies on routes whose API limit is larger: ATT&CK catalog upload (1 MiB), evidence files (5 MiB), Sigma preview (64 KiB). Behind the bundled proxy these features failed with 413 for realistic inputs. | Fixed in `frontend/nginx.conf`; `test_proxy_body_limits_cover_streaming_api_limits` keeps proxy limits ≥ API limits. |
+| V13-05 | High (availability) | On PostgreSQL, a known user signing in from a new address got HTTP 500 and could not log in. The "new address" notice was written before an organization was selected, so RLS and the organization foreign key rejected it. Found during the isolated restore rehearsal (new Docker network = new address). | Fixed in `app/identity.py` (notice written for the session's organization, context restored); `test_known_user_from_new_address_can_log_in` fails without the fix. |
 | V13-02 | Low (design) | Contextual scoring lowers the severity of attempts from sources the account already used. An attacker operating from a user's own workstation is still detected and stored but lands in the low band. Privileged commands are only lowered when the actor has earlier privileged history on the same host *and* a familiar session. | Documented; disable per organization with `context_scoring: 0`. |
 | V13-03 | Info | New code reads login history for familiarity. It runs inside the caller's transaction, so PostgreSQL RLS limits it to the alert's organization. | Verified by `test_context_history_is_tenant_scoped`. |
 | V13-04 | Info | The suppression check now caches active suppressions per transaction. The cache is keyed by a weak reference to the transaction and by organization, so it cannot leak across transactions or tenants. | Verified by `test_suppression_cache_is_tenant_scoped`. |
 
-No critical or high-severity issue was found in the reviewed scope.
+One high-severity availability defect (V13-05) was found and fixed. No unresolved critical or high-severity issue remains in the reviewed scope.
 
 ## Confirmed controls (unchanged, re-checked)
 

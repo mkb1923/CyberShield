@@ -120,3 +120,22 @@ def test_suppression_cache_is_tenant_scoped(world):
         x["id"] in {a["id"] for a in first} for x in org2
     )
     assert org1, "a suppression in another organization must not hide this alert"
+
+
+def test_known_user_from_new_address_can_log_in(world):
+    """Finding V13-05: the new-address notice was written without an
+    organization, violating RLS and the foreign key, so login returned 500."""
+    from fastapi.testclient import TestClient
+    from tests.test_access import headers, pw
+    from app.schema_v5 import notices
+    from app.tenancy import scope
+    import sqlalchemy as sa
+
+    first = TestClient(m.app, headers=dict(headers, **{"X-Real-IP": "198.51.100.10"}))
+    assert first.post("/api/login", json=dict(name="alice", password=pw)).status_code == 200
+    other = TestClient(m.app, headers=dict(headers, **{"X-Real-IP": "203.0.113.200"}))
+    res = other.post("/api/login", json=dict(name="alice", password=pw))
+    assert res.status_code == 200, res.text
+    with scope(1), m.db.connect() as c:
+        texts = c.scalars(sa.select(notices.c.message)).all()
+    assert any("203.0.113.200" in t for t in texts)

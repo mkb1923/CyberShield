@@ -145,7 +145,7 @@ def health(m):
         services=services,
         queue=queue,
         uptime_seconds=round(time.time() - STARTED),
-        version=os.getenv("APP_VERSION", "12.0.2"),
+        version=os.getenv("APP_VERSION", "13.0.0"),
     )
 
 

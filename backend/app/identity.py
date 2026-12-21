@@ -233,13 +233,21 @@ def issue_session(m, c, r, response, row, org, mfa, sso=None):
         secure=m.origin.startswith("https://"),
         samesite="strict",
     )
-    flag_new_location(m, c, row, r.state.ip)
+    flag_new_location(m, c, row, r.state.ip, org)
 
 
-def flag_new_location(m, c, row, ip):
-    """In-app notice when a known account signs in from an unseen address."""
+def flag_new_location(m, c, row, ip, org):
+    """In-app notice when a known account signs in from an unseen address.
+
+    Notifications are tenant rows (RLS, organization foreign key). Login runs
+    before any organization is selected, so the notice is written explicitly
+    for the session's organization and the context is restored afterwards
+    (V13-05: without this a known user signing in from a new address got a
+    500 on PostgreSQL and could not log in).
+    """
     from .schema_v5 import notices
     from .schema_v9 import audit
+    from .tenancy import current, use
 
     since = sa.func.now() - sa.text("interval '30 days'")
     if c.dialect.name != "postgresql":
@@ -252,13 +260,18 @@ def flag_new_location(m, c, row, ip):
     )
     known = {x for (x,) in c.execute(seen.distinct().limit(50))}
     if known and ip not in known:
-        c.execute(
-            notices.insert().values(
-                recipient=row.id,
-                message=f"Yeni bir adresten giriş yapıldı: {ip}. Siz değilseniz "
-                "oturumlarınızı kapatın ve parolanızı değiştirin.",
+        use(c, org)
+        try:
+            c.execute(
+                # org_id defaults to cs_org(), now the session's organization.
+                notices.insert().values(
+                    recipient=row.id,
+                    message=f"Yeni bir adresten giriş yapıldı: {ip}. Siz değilseniz "
+                    "oturumlarınızı kapatın ve parolanızı değiştirin.",
+                )
             )
-        )
+        finally:
+            use(c, current())
 
 
 def start_challenge(m, row):
