@@ -51,3 +51,6 @@ Residual risks include application-controlled tenant settings, explicitly filter
 - Final regression run 232 passed, 0 failed, 0 skipped in 139.31s with one TestClient deprecation warning. Native PostgreSQL, Redis, nginx, workers and Chromium used. Docker daemon unavailable here.
 - Dashboard 100 combinations passed (10 languages × 2 themes × 5 sizes). Browser locale matching, unsupported locale fallback, German validation, raw Turkish log and IP preservation passed. A repeated operational run reached HTTP 429 during logout. After cooldown the complete navigation and role run passed without changing limits.
 - No native-speaker signoff for any language. Some API descriptions, playbook content, risk explanations and dynamic messages remain Turkish. Review these at source with stable message codes, keeping original evidence intact. The dashboard matrix does not cover every page in every locale. Full localization acceptance remains open.
+
+## Phase 3 — Security intelligence
+- Checkpoint 0a48b73. Existing engine, analytics, correlation, risk, incident, intel and playbook modules retained. Phase 2 reports 232 passes. Revalidation pending.
