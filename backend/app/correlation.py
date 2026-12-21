@@ -61,6 +61,7 @@ class Config(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     enabled: list[str] = Field(default_factory=lambda: list(CORR), max_length=len(CORR))
     window_hours: int = Field(24, ge=1, le=168)
+    cooldown_minutes: int = Field(0, ge=0, le=10080)
     accounts_threshold: int = Field(5, ge=2, le=1000)
     admin_threshold: int = Field(3, ge=2, le=100)
     risk_threshold: int = Field(150, ge=50, le=1000)
@@ -88,7 +89,7 @@ def config(c):
     try:
         cfg = Config(**(raw or {}))
     except Exception:
-        cfg = Config()
+        cfg = Config(enabled=[])
     cfg.enabled = [x for x in cfg.enabled if x in CORR]
     return cfg
 
@@ -110,7 +111,7 @@ def suppressed(c, rule, dimension, key):
     )
 
 
-def _related(c, col, key, since):
+def _related(c, col, key, since, until):
     """Alerts linked to events where ``col == key`` and the incident's event
     time is within the window. One row per (alert, source kind)."""
     return c.execute(
@@ -130,7 +131,11 @@ def _related(c, col, key, since):
             .join(b, b.c.id == r.c.batch)
             .join(cases, cases.c.id == alerts.c.id)
         )
-        .where(col == key, cases.c.last_seen >= since, alerts.c.rule.not_like("corr_%"))
+        .where(
+            col == key,
+            e.c.occurred_at.between(since, until),
+            alerts.c.rule.not_like("corr_%"),
+        )
         .group_by(
             alerts.c.id,
             alerts.c.rule,
@@ -139,32 +144,91 @@ def _related(c, col, key, since):
             b.c.kind,
             cases.c.status,
         )
+        .order_by(sa.func.max(e.c.occurred_at).desc(), alerts.c.id.desc(), b.c.kind)
+        .limit(1000)
     ).all()
 
 
-def _anchors(c, alert_ids, limit=500):
-    return [
-        x
-        for (x,) in c.execute(
-            sa.select(links.c.raw_id)
-            .where(links.c.alert_id.in_(alert_ids))
-            .order_by(links.c.raw_id.desc())
-            .limit(limit)
+def _windows(c, col, key, times, span):
+    """Replay oldest and latest touched windows plus a bounded late join."""
+    oldest, latest = min(times), max(times)
+    ends = {oldest, latest}
+    for t in sorted(ends):
+        later = c.scalar(
+            sa.select(sa.func.max(e.c.occurred_at))
+            .select_from(
+                e.join(links, links.c.raw_id == e.c.raw_id).join(
+                    alerts, alerts.c.id == links.c.alert_id
+                )
+            )
+            .where(
+                col == key,
+                e.c.occurred_at > t,
+                e.c.occurred_at <= t + span,
+                alerts.c.rule.not_like("corr_%"),
+            )
         )
-    ]
+        if later:
+            ends.add(aware(later))
+    return sorted(ends)
+
+
+def _chain(rows):
+    """Strongest ordered chain. Use one observed witness per stage."""
+    before = min(
+        (x for x in rows if x.rule in ACCESS),
+        key=lambda x: (aware(x.first), x.id),
+        default=None,
+    )
+    after = max(
+        (x for x in rows if x.rule in POST),
+        key=lambda x: (aware(x.last), x.id),
+        default=None,
+    )
+    best = []
+    for pivot in sorted(
+        (x for x in rows if x.rule in FOOTHOLD), key=lambda x: (aware(x.first), x.id)
+    ):
+        for stamp in (aware(pivot.first), aware(pivot.last)):
+            chain = [pivot]
+            if before and aware(before.first) <= stamp:
+                chain.insert(0, before)
+            if after and aware(after.last) >= stamp:
+                chain.append(after)
+            if len(chain) > len(best):
+                best = chain
+    return best
+
+
+def _anchors(c, rows, col, key, since, until):
+    return list(
+        c.scalars(
+            sa.select(e.c.raw_id)
+            .distinct()
+            .select_from(e.join(links, links.c.raw_id == e.c.raw_id))
+            .where(
+                links.c.alert_id.in_({x.id for x in rows}),
+                col == key,
+                e.c.occurred_at.between(since, until),
+            )
+            .order_by(e.c.raw_id.desc())
+            .limit(500)
+        )
+    )
 
 
 def _evidence(rows):
     seen, out = set(), []
     for x in sorted(rows, key=lambda x: aware(x.first)):
-        if x.id in seen:
+        if (x.id, x.kind) in seen:
             continue
-        seen.add(x.id)
+        seen.add((x.id, x.kind))
         out.append(
             dict(
                 alert_id=x.id,
                 rule=x.rule,
                 first=aware(x.first).isoformat(),
+                last=aware(x.last).isoformat(),
                 source=x.kind,
             )
         )
@@ -182,8 +246,7 @@ def run(c, rules, version, fresh, raised):
     on = set(cfg.enabled) - set(getattr(rules, "disabled", ()))
     if not on:
         return []
-    anchor = max(aware(x.occurred_at) for x in fresh if x.occurred_at)
-    since = anchor - timedelta(hours=cfg.window_hours)
+    span = timedelta(hours=cfg.window_hours)
     out = []
 
     def fire(
@@ -198,14 +261,43 @@ def run(c, rules, version, fresh, raised):
         extra=None,
         ids=None,
     ):
-        ids = ids or _anchors(c, list({x.id for x in rows}))
+        start = (
+            anchor - timedelta(days=cfg.recurring_days)
+            if rule == "corr_recurring_activity"
+            else since
+        )
+        if cfg.cooldown_minutes:
+            recent = c.scalar(
+                sa.select(alerts.c.id)
+                .join(cases, cases.c.id == alerts.c.id)
+                .where(
+                    alerts.c.rule == rule,
+                    alerts.c.dimension == dim,
+                    alerts.c.group_key == str(key)[:255],
+                    cases.c.status.in_(TERMINAL),
+                    cases.c.last_seen.between(
+                        anchor - timedelta(minutes=cfg.cooldown_minutes), anchor
+                    ),
+                )
+                .limit(1)
+            )
+            if recent:
+                return
+        ids = ids or _anchors(c, rows, col, key, start, anchor)
         if not ids:
             return
         details = dict(
             explanation=explanation,
             basis="correlation",
             evidence=_evidence(rows) if rows else [],
-            parameters=dict(window_hours=cfg.window_hours, threshold=threshold),
+            parameters=dict(
+                start=start.isoformat(),
+                end=anchor.isoformat(),
+                window_hours=(anchor - start).total_seconds() / 3600,
+                threshold=threshold,
+                cooldown_minutes=cfg.cooldown_minutes,
+            ),
+            raw_ids=ids[:30],
             **(extra or {}),
         )
         out.append(
@@ -225,47 +317,30 @@ def run(c, rules, version, fresh, raised):
             )
         )
 
-    accounts = {x.account for x in fresh if x.account}
-    ips = {x.src_ip for x in fresh if x.src_ip}
-    hosts = {x.host for x in fresh if x.host}
-    for dim, col, keys in (
-        ("account", e.c.account, accounts),
-        ("src_ip", e.c.src_ip, ips),
-        ("host", e.c.host, hosts),
+    for dim, col in (
+        ("account", e.c.account),
+        ("src_ip", e.c.src_ip),
+        ("host", e.c.host),
     ):
-        for key in sorted(keys, key=str)[:200]:
-            rows = _related(c, col, key, since)
-            if not rows:
-                continue
-            by_rule = defaultdict(list)
-            for x in rows:
-                by_rule[x.rule].append(x)
-            names = set(by_rule)
-            # 1. Multi-stage authentication: access -> foothold -> post-access.
-            if "corr_multi_stage_auth" in on:
-                stages = [s for s in (ACCESS, FOOTHOLD, POST) if names & s]
-                if len(stages) >= 2 and names & FOOTHOLD:
-                    first_foothold = min(
-                        aware(x.first) for n in names & FOOTHOLD for x in by_rule[n]
-                    )
-                    before = [
-                        x
-                        for n in names & ACCESS
-                        for x in by_rule[n]
-                        if aware(x.first) <= first_foothold
-                    ]
-                    after = [
-                        x
-                        for n in names & POST
-                        for x in by_rule[n]
-                        if aware(x.last) >= first_foothold
-                    ]
-                    chain = (
-                        before
-                        + [x for n in names & FOOTHOLD for x in by_rule[n]]
-                        + after
-                    )
-                    n_stages = bool(before) + 1 + bool(after)
+        times = defaultdict(list)
+        for event in fresh:
+            key = getattr(event, dim)
+            if key and event.occurred_at:
+                times[key].append(aware(event.occurred_at))
+        for key in sorted(times, key=str)[:200]:
+            for anchor in _windows(c, col, key, times[key], span):
+                since = anchor - span
+                rows = _related(c, col, key, since, anchor)
+                if not rows:
+                    continue
+                by_rule = defaultdict(list)
+                for x in rows:
+                    by_rule[x.rule].append(x)
+                names = set(by_rule)
+                # 1. Multi-stage authentication: access -> foothold -> post-access.
+                if "corr_multi_stage_auth" in on:
+                    chain = _chain(rows)
+                    n_stages = len(chain)
                     if n_stages >= 2:
                         fire(
                             "corr_multi_stage_auth",
@@ -278,100 +353,106 @@ def run(c, rules, version, fresh, raised):
                             f"{key}: {n_stages} aşamalı kimlik doğrulama zinciri "
                             f"({', '.join(sorted({x.rule for x in chain}))}).",
                         )
-            # 2. One source touching many accounts (events behind its alerts).
-            if dim == "src_ip" and "corr_multi_account_source" in on:
-                touched = set(
-                    c.scalars(
-                        sa.select(sa.distinct(e.c.account))
-                        .select_from(e.join(links, links.c.raw_id == e.c.raw_id))
-                        .where(
-                            links.c.alert_id.in_([x.id for x in rows]),
-                            e.c.account.is_not(None),
+                # 2. One source touching many accounts (events behind its alerts).
+                if dim == "src_ip" and "corr_multi_account_source" in on:
+                    touched = set(
+                        c.scalars(
+                            sa.select(sa.distinct(e.c.account))
+                            .select_from(e.join(links, links.c.raw_id == e.c.raw_id))
+                            .where(
+                                links.c.alert_id.in_([x.id for x in rows]),
+                                e.c.account.is_not(None),
+                                e.c.src_ip == key,
+                                e.c.occurred_at.between(since, anchor),
+                            )
                         )
                     )
-                )
-                if len(touched) >= cfg.accounts_threshold:
-                    fire(
-                        "corr_multi_account_source",
-                        dim,
-                        key,
-                        rows,
-                        len(touched),
-                        cfg.accounts_threshold,
-                        60,
-                        f"{key} kaynağıyla ilişkili alarmlar {len(touched)} farklı hesabı etkiliyor.",
-                        dict(accounts=sorted(touched)[:50]),
+                    if len(touched) >= cfg.accounts_threshold:
+                        fire(
+                            "corr_multi_account_source",
+                            dim,
+                            key,
+                            rows,
+                            len(touched),
+                            cfg.accounts_threshold,
+                            60,
+                            f"{key} kaynağıyla ilişkili alarmlar {len(touched)} farklı hesabı etkiliyor.",
+                            dict(accounts=sorted(touched)[:50]),
+                        )
+                # 3. Account risk escalation: several open detections add up.
+                if dim == "account" and "corr_account_risk_escalation" in on:
+                    open_rows = [x for x in rows if x.status not in TERMINAL]
+                    best = {}
+                    for x in open_rows:
+                        best[x.rule] = max(best.get(x.rule, 0), int(x.risk or 0))
+                    total = sum(best.values())
+                    if len(best) >= 2 and total >= cfg.risk_threshold:
+                        fire(
+                            "corr_account_risk_escalation",
+                            dim,
+                            key,
+                            open_rows,
+                            total,
+                            cfg.risk_threshold,
+                            60,
+                            f"{key} hesabında {len(best)} farklı kuralın açık alarmları toplam risk {total} oluşturuyor.",
+                            dict(risk_by_rule=best),
+                        )
+                # 4. Abnormal administrative activity volume.
+                if dim in ("account", "host") and "corr_admin_activity" in on:
+                    admin = [x for n in names & POST for x in by_rule[n]]
+                    count = len({x.id for x in admin})
+                    if count >= cfg.admin_threshold:
+                        fire(
+                            "corr_admin_activity",
+                            dim,
+                            key,
+                            admin,
+                            count,
+                            cfg.admin_threshold,
+                            55,
+                            f"{key}: pencere içinde {count} yönetimsel/ayrıcalık alarmı.",
+                        )
+                # 5. Related alerts across ingestion sources.
+                if "corr_cross_source" in on:
+                    kinds = sorted({x.kind for x in rows})
+                    if len(kinds) >= 2:
+                        fire(
+                            "corr_cross_source",
+                            dim,
+                            key,
+                            rows,
+                            len(kinds),
+                            2,
+                            50,
+                            f"{key} için {len(kinds)} farklı kaynaktan alarm: {', '.join(kinds)}.",
+                            dict(sources=kinds),
+                        )
+                # 6. Recurring suspicious activity over a longer window.
+                if "corr_recurring_activity" in on:
+                    long_rows = _related(
+                        c, col, key, anchor - timedelta(days=cfg.recurring_days), anchor
                     )
-            # 3. Account risk escalation: several open detections add up.
-            if dim == "account" and "corr_account_risk_escalation" in on:
-                open_rows = [x for x in rows if x.status not in TERMINAL]
-                best = {}
-                for x in open_rows:
-                    best[x.rule] = max(best.get(x.rule, 0), int(x.risk or 0))
-                total = sum(best.values())
-                if len(best) >= 2 and total >= cfg.risk_threshold:
-                    fire(
-                        "corr_account_risk_escalation",
-                        dim,
-                        key,
-                        open_rows,
-                        total,
-                        cfg.risk_threshold,
-                        60,
-                        f"{key} hesabında {len(best)} farklı kuralın açık alarmları toplam risk {total} oluşturuyor.",
-                        dict(risk_by_rule=best),
+                    days = sorted(
+                        {aware(x.first).date().isoformat() for x in long_rows}
                     )
-            # 4. Abnormal administrative activity volume.
-            if dim in ("account", "host") and "corr_admin_activity" in on:
-                admin = [x for n in names & POST for x in by_rule[n]]
-                count = len({x.id for x in admin})
-                if count >= cfg.admin_threshold:
-                    fire(
-                        "corr_admin_activity",
-                        dim,
-                        key,
-                        admin,
-                        count,
-                        cfg.admin_threshold,
-                        55,
-                        f"{key}: pencere içinde {count} yönetimsel/ayrıcalık alarmı.",
-                    )
-            # 5. Related alerts across ingestion sources.
-            if "corr_cross_source" in on:
-                kinds = sorted({x.kind for x in rows})
-                if len(kinds) >= 2:
-                    fire(
-                        "corr_cross_source",
-                        dim,
-                        key,
-                        rows,
-                        len(kinds),
-                        2,
-                        50,
-                        f"{key} için {len(kinds)} farklı kaynaktan alarm: {', '.join(kinds)}.",
-                        dict(sources=kinds),
-                    )
-            # 6. Recurring suspicious activity over a longer window.
-            if "corr_recurring_activity" in on:
-                long_rows = _related(
-                    c, col, key, anchor - timedelta(days=cfg.recurring_days)
-                )
-                days = sorted({aware(x.first).date().isoformat() for x in long_rows})
-                if len(days) >= cfg.recurring_threshold:
-                    fire(
-                        "corr_recurring_activity",
-                        dim,
-                        key,
-                        long_rows,
-                        len(days),
-                        cfg.recurring_threshold,
-                        45,
-                        f"{key} için son {cfg.recurring_days} günde {len(days)} farklı günde şüpheli etkinlik.",
-                        dict(days=days),
-                    )
+                    if len(days) >= cfg.recurring_threshold:
+                        fire(
+                            "corr_recurring_activity",
+                            dim,
+                            key,
+                            long_rows,
+                            len(days),
+                            cfg.recurring_threshold,
+                            45,
+                            f"{key} için son {cfg.recurring_days} günde {len(days)} farklı günde şüpheli etkinlik.",
+                            dict(days=days),
+                        )
         # 7. Daily volume against the account's own baseline.
         if dim == "account" and "corr_baseline_shift" in on:
-            for key in sorted(keys)[:200]:
+            for key in sorted(times, key=str)[:200]:
+                anchor = max(times[key])
+                since = anchor.replace(hour=0, minute=0, second=0, microsecond=0)
                 out.extend(_baseline(c, rules, version, cfg, key, anchor, fire))
     return [x for x in out if x]
 

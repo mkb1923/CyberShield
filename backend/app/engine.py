@@ -418,6 +418,7 @@ def correlate(c, aid, window):
                 cases.c.parent.is_(None),
                 cases.c.status.not_in(TERMINAL),
                 cases.c.last_seen >= since,
+                cases.c.first_seen <= aware(row.last_seen) + timedelta(seconds=window),
             )
             .order_by(cases.c.id)
             .limit(500)
