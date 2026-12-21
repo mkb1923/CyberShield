@@ -142,3 +142,41 @@ def test_known_user_from_new_address_can_log_in(world):
     with scope(1), m.db.connect() as c:
         texts = c.scalars(sa.select(notices.c.message)).all()
     assert any("203.0.113.200" in t for t in texts)
+
+
+def test_insights_lock_does_not_block_new_alert_links(pg, world):
+    """Insights locks alerts while the worker links new events to them.
+
+    Found under load (deadlock between insights and the worker): the lock
+    must be FOR NO KEY UPDATE so the foreign key check on alert_events
+    (FOR KEY SHARE) does not wait."""
+    import sqlalchemy as sa
+
+    from app.insights import lock_alerts
+    from app.schema_v3 import e
+    from app.schema_v4 import alerts, links
+    from app.tenancy import scope
+
+    engine, _ = pg
+    ingest(world["root"], failures("lock", "198.51.100.44", n=12, host="lock1"))
+    with scope(1), engine.connect() as c:
+        aid = c.scalar(sa.select(sa.func.max(alerts.c.id)))
+        raw = c.scalar(
+            sa.select(e.c.raw_id)
+            .where(
+                ~e.c.raw_id.in_(
+                    sa.select(links.c.raw_id).where(links.c.alert_id == aid)
+                )
+            )
+            .limit(1)
+        )
+    assert aid and raw
+    with scope(1), engine.connect() as holder:
+        tx = holder.begin()
+        assert lock_alerts(holder, [aid])
+        with engine.connect() as other:
+            with other.begin():
+                other.exec_driver_sql("SET LOCAL lock_timeout = '2s'")
+                other.execute(links.insert().values(alert_id=aid, raw_id=raw))
+                other.rollback()
+        tx.rollback()

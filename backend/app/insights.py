@@ -65,6 +65,19 @@ def rebuild(c):
             pass
 
 
+def lock_alerts(c, ids):
+    """Lock alerts for a risk update. FOR NO KEY UPDATE in id order: the
+    worker links new events to these alerts at the same time (the foreign
+    key check takes FOR KEY SHARE), which must not wait on this lock, or the
+    two transactions can deadlock."""
+    return c.execute(
+        sa.select(alerts)
+        .where(alerts.c.id.in_(ids))
+        .order_by(alerts.c.id)
+        .with_for_update(key_share=True)
+    ).all()
+
+
 def analyze_hour(c, previous=None, alerting=False):
     fields = [e.c.raw_id, e.c.occurred_at, e.c.src_ip]
     fresh = c.execute(
@@ -169,9 +182,7 @@ def analyze_hour(c, previous=None, alerting=False):
     affected = sa.select(links.c.alert_id).where(
         links.c.raw_id.in_([v["raw_id"] for v in values])
     )
-    for a in c.execute(
-        sa.select(alerts).where(alerts.c.id.in_(affected)).with_for_update()
-    ).all():
+    for a in lock_alerts(c, affected):
         rep, score = c.execute(
             sa.select(sa.func.max(ins.c.reputation), sa.func.max(ins.c.score))
             .select_from(links.join(ins, links.c.raw_id == ins.c.raw_id))
