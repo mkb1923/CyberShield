@@ -1,0 +1,1430 @@
+{
+ "split": "final",
+ "correlation": "recommended",
+ "fingerprint": "33519e8dd567798baf2af4d9832697607bcce2a6ec889f65e2b0fb90e25d755b",
+ "scenarios": 520,
+ "organizations": 3,
+ "events_ingested": 35291,
+ "categories": 20,
+ "elapsed_s": 128.9,
+ "events_per_s": 273.8,
+ "batch_ms": {
+  "p50": 336.46,
+  "p95": 776.04,
+  "p99": 4131.42
+ },
+ "batches": 296,
+ "alerts_in_scenarios": 356,
+ "duplicate_alerts": 0,
+ "duplicate_rate": 0.0,
+ "multi_alert_scenarios": 80,
+ "single_incident_groups": 66,
+ "background_alerts": 0,
+ "peak_rss_kib": 194588,
+ "results": {
+  "actionable": {
+   "tp": 152,
+   "fp": 21,
+   "tn": 239,
+   "fn": 108,
+   "precision": 0.8786,
+   "recall": 0.5846,
+   "f1": 0.7021,
+   "accuracy": 0.7519,
+   "fpr": 0.0808,
+   "fnr": 0.4154
+  },
+  "any": {
+   "tp": 152,
+   "fp": 60,
+   "tn": 200,
+   "fn": 108,
+   "precision": 0.717,
+   "recall": 0.5846,
+   "f1": 0.6441,
+   "accuracy": 0.6769,
+   "fpr": 0.2308,
+   "fnr": 0.4154
+  },
+  "cat:activity_increase": {
+   "tp": 0,
+   "fp": 0,
+   "tn": 26,
+   "fn": 0,
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "accuracy": 1.0,
+   "fpr": 0.0,
+   "fnr": null
+  },
+  "cat:admin_operation": {
+   "tp": 0,
+   "fp": 7,
+   "tn": 19,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.7308,
+   "fpr": 0.2692,
+   "fnr": null
+  },
+  "cat:burst_bruteforce": {
+   "tp": 26,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "cat:compromised_new_source": {
+   "tp": 26,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "cat:credential_stuffing": {
+   "tp": 1,
+   "fp": 0,
+   "tn": 0,
+   "fn": 25,
+   "precision": 1.0,
+   "recall": 0.0385,
+   "f1": 0.0741,
+   "accuracy": 0.0385,
+   "fpr": null,
+   "fnr": 0.9615
+  },
+  "cat:distributed_bruteforce": {
+   "tp": 6,
+   "fp": 0,
+   "tn": 0,
+   "fn": 20,
+   "precision": 1.0,
+   "recall": 0.2308,
+   "f1": 0.375,
+   "accuracy": 0.2308,
+   "fpr": null,
+   "fnr": 0.7692
+  },
+  "cat:expired_service_credential": {
+   "tp": 0,
+   "fp": 0,
+   "tn": 26,
+   "fn": 0,
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "accuracy": 1.0,
+   "fpr": 0.0,
+   "fnr": null
+  },
+  "cat:internal_spray": {
+   "tp": 4,
+   "fp": 0,
+   "tn": 0,
+   "fn": 22,
+   "precision": 1.0,
+   "recall": 0.1538,
+   "f1": 0.2667,
+   "accuracy": 0.1538,
+   "fpr": null,
+   "fnr": 0.8462
+  },
+  "cat:legit_unusual_hours": {
+   "tp": 0,
+   "fp": 1,
+   "tn": 25,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.9615,
+   "fpr": 0.0385,
+   "fnr": null
+  },
+  "cat:low_and_slow": {
+   "tp": 0,
+   "fp": 0,
+   "tn": 0,
+   "fn": 26,
+   "precision": null,
+   "recall": 0.0,
+   "f1": 0.0,
+   "accuracy": 0.0,
+   "fpr": null,
+   "fnr": 1.0
+  },
+  "cat:maintenance_window": {
+   "tp": 0,
+   "fp": 0,
+   "tn": 26,
+   "fn": 0,
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "accuracy": 1.0,
+   "fpr": 0.0,
+   "fnr": null
+  },
+  "cat:office": {
+   "tp": 0,
+   "fp": 1,
+   "tn": 25,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.9615,
+   "fpr": 0.0385,
+   "fnr": null
+  },
+  "cat:password_spray": {
+   "tp": 11,
+   "fp": 0,
+   "tn": 0,
+   "fn": 15,
+   "precision": 1.0,
+   "recall": 0.4231,
+   "f1": 0.5946,
+   "accuracy": 0.4231,
+   "fpr": null,
+   "fnr": 0.5769
+  },
+  "cat:privilege_escalation": {
+   "tp": 26,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "cat:scheduled_job": {
+   "tp": 0,
+   "fp": 8,
+   "tn": 18,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.6923,
+   "fpr": 0.3077,
+   "fnr": null
+  },
+  "cat:shared_nat": {
+   "tp": 0,
+   "fp": 0,
+   "tn": 26,
+   "fn": 0,
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "accuracy": 1.0,
+   "fpr": 0.0,
+   "fnr": null
+  },
+  "cat:success_after_failures": {
+   "tp": 26,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "cat:typo_then_success": {
+   "tp": 0,
+   "fp": 4,
+   "tn": 22,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.8462,
+   "fpr": 0.1538,
+   "fnr": null
+  },
+  "cat:vpn_flaky_client": {
+   "tp": 0,
+   "fp": 0,
+   "tn": 26,
+   "fn": 0,
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "accuracy": 1.0,
+   "fpr": 0.0,
+   "fnr": null
+  },
+  "cat:vpn_to_ssh": {
+   "tp": 26,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "variant:compromised_workstation": {
+   "tp": 12,
+   "fp": 0,
+   "tn": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "accuracy": 1.0,
+   "fpr": null,
+   "fnr": 0.0
+  },
+  "variant:first_admin_change": {
+   "tp": 0,
+   "fp": 5,
+   "tn": 0,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.0,
+   "fpr": 1.0,
+   "fnr": null
+  },
+  "variant:first_seen_remote": {
+   "tp": 0,
+   "fp": 3,
+   "tn": 0,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.0,
+   "fpr": 1.0,
+   "fnr": null
+  },
+  "variant:new_laptop_same_subnet": {
+   "tp": 0,
+   "fp": 1,
+   "tn": 5,
+   "fn": 0,
+   "precision": 0.0,
+   "recall": null,
+   "f1": 0.0,
+   "accuracy": 0.8333,
+   "fpr": 0.1667,
+   "fnr": null
+  }
+ },
+ "actionable_rules_tp_fp": {
+  "brute_force": [
+   48,
+   1
+  ],
+  "corr_account_risk_escalation": [
+   12,
+   1
+  ],
+  "corr_baseline_shift": [
+   13,
+   0
+  ],
+  "corr_cross_source": [
+   22,
+   0
+  ],
+  "corr_multi_account_source": [
+   16,
+   0
+  ],
+  "corr_multi_stage_auth": [
+   35,
+   1
+  ],
+  "new_source_login": [
+   92,
+   3
+  ],
+  "password_spraying": [
+   16,
+   0
+  ],
+  "privilege_change": [
+   26,
+   7
+  ],
+  "success_after_failures": [
+   12,
+   1
+  ],
+  "unusual_login_time": [
+   0,
+   10
+  ]
+ },
+ "misclassified": [
+  [
+   4002,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4009,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4010,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4013,
+   "password_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4019,
+   "office",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4021,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4022,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4023,
+   "admin_operation",
+   "first_admin_change",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4029,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4032,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4039,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4044,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4049,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4051,
+   "password_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4054,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4060,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4065,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4068,
+   "password_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4069,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4072,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4074,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4077,
+   "password_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4083,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4086,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4089,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4090,
+   "scheduled_job",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4103,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4104,
+   "password_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4105,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4109,
+   "password_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4117,
+   "password_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4118,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4119,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4129,
+   "admin_operation",
+   "first_admin_change",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4134,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4135,
+   "password_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4136,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4138,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4145,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4154,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4156,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4157,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4161,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4162,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4170,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4172,
+   "admin_operation",
+   "first_admin_change",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4173,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4180,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4183,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4188,
+   "password_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4210,
+   "scheduled_job",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4212,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4221,
+   "password_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4222,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4224,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4227,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4229,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4233,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4236,
+   "scheduled_job",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4254,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4263,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4266,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4271,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4273,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4277,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4279,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4280,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4285,
+   "typo_then_success",
+   "first_seen_remote",
+   false,
+   [
+    [
+     "new_source_login",
+     "Orta",
+     5
+    ]
+   ]
+  ],
+  [
+   4290,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4291,
+   "scheduled_job",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4296,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4299,
+   "typo_then_success",
+   "new_laptop_same_subnet",
+   false,
+   [
+    [
+     "brute_force",
+     "Yüksek",
+     5
+    ],
+    [
+     "corr_account_risk_escalation",
+     "Yüksek",
+     null
+    ],
+    [
+     "corr_multi_stage_auth",
+     "Kritik",
+     5
+    ],
+    [
+     "success_after_failures",
+     "Kritik",
+     15
+    ]
+   ]
+  ],
+  [
+   4300,
+   "admin_operation",
+   "first_admin_change",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4301,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4303,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4310,
+   "scheduled_job",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4313,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4314,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4323,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4327,
+   "scheduled_job",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4332,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4333,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4340,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4344,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4347,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4348,
+   "password_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4349,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4355,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4356,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4359,
+   "scheduled_job",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4361,
+   "legit_unusual_hours",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4365,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4369,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4371,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4375,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4379,
+   "scheduled_job",
+   "default",
+   false,
+   [
+    [
+     "unusual_login_time",
+     "Orta",
+     null
+    ]
+   ]
+  ],
+  [
+   4384,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4385,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4389,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4390,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4395,
+   "admin_operation",
+   "first_admin_change",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4398,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4399,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4404,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4405,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4406,
+   "password_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4411,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4417,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4420,
+   "admin_operation",
+   "default",
+   false,
+   [
+    [
+     "privilege_change",
+     "Yüksek",
+     null
+    ]
+   ]
+  ],
+  [
+   4423,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4425,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4432,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4443,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4449,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4451,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4457,
+   "typo_then_success",
+   "first_seen_remote",
+   false,
+   [
+    [
+     "new_source_login",
+     "Orta",
+     5
+    ]
+   ]
+  ],
+  [
+   4462,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4463,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4467,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4479,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4481,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ],
+  [
+   4486,
+   "low_and_slow",
+   "default",
+   true,
+   []
+  ],
+  [
+   4487,
+   "typo_then_success",
+   "first_seen_remote",
+   false,
+   [
+    [
+     "new_source_login",
+     "Orta",
+     5
+    ]
+   ]
+  ],
+  [
+   4489,
+   "password_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4491,
+   "credential_stuffing",
+   "default",
+   true,
+   []
+  ],
+  [
+   4497,
+   "internal_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4502,
+   "password_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4517,
+   "password_spray",
+   "default",
+   true,
+   []
+  ],
+  [
+   4518,
+   "distributed_bruteforce",
+   "default",
+   true,
+   []
+  ]
+ ]
+}

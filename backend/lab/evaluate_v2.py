@@ -1,7 +1,8 @@
 """Run the frozen V13 corpus (lab/scenarios_v2.py) through the real pipeline.
 
 PostgreSQL with row level security, HTTP ingestion, the worker and every
-correlation enabled. Three organizations. Requires CS_PG_URL (see README).
+correlation enabled (CS_EVAL_CORR=all, default; also recommended or none).
+Three organizations. Requires CS_PG_URL (see README).
 
     CS_SPLIT=development python -m pytest -q -s lab/evaluate_v2.py
     CS_SPLIT=final CS_EVAL_OUT=../docs/evaluation-final.json python -m pytest ...
@@ -107,7 +108,14 @@ def test_evaluate(world):  # noqa: F811
             assert cl.post("/api/orgs/switch", json=dict(org=org3)).status_code == 200
         elif cl is root:
             assert cl.post("/api/orgs/switch", json=dict(org=org)).status_code == 200
-        enable(cl, enabled=list(CORR))
+        # CS_EVAL_CORR: all (the frozen evaluation setting), recommended
+        # (the defaults an administrator gets when enabling correlation) or
+        # none (a fresh install, where correlation stays off).
+        mode = os.environ.get("CS_EVAL_CORR", "all")
+        if mode == "all":
+            enable(cl, enabled=list(CORR))
+        elif mode == "recommended":
+            enable(cl)
         items = per_org[slot]
         history = [x for _, (h, _, _, _) in items for x in h] + [
             ("linux", x[1]) for x in bg[slot]
@@ -197,6 +205,7 @@ def test_evaluate(world):  # noqa: F811
             )
     summary = dict(
         split=split,
+        correlation=os.environ.get("CS_EVAL_CORR", "all"),
         fingerprint=fingerprint(split),
         scenarios=len(scenarios),
         organizations=ORGS,

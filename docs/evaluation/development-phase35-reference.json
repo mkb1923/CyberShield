@@ -5,12 +5,12 @@
  "organizations": 3,
  "events_ingested": 11642,
  "categories": 20,
- "elapsed_s": 34.7,
- "events_per_s": 335.5,
+ "elapsed_s": 34.2,
+ "events_per_s": 340.2,
  "batch_ms": {
-  "p50": 354.28,
-  "p95": 938.99,
-  "p99": 3122.51
+  "p50": 328.2,
+  "p95": 809.46,
+  "p99": 2976.38
  },
  "batches": 79,
  "alerts_in_scenarios": 155,
@@ -19,7 +19,7 @@
  "multi_alert_scenarios": 41,
  "single_incident_groups": 32,
  "background_alerts": 0,
- "peak_rss_kib": 187064,
+ "peak_rss_kib": 194492,
  "results": {
   "actionable": {
    "tp": 45,
@@ -365,7 +365,8 @@
    [
     [
      "privilege_change",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -377,7 +378,8 @@
    [
     [
      "auth_pressure",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -396,7 +398,8 @@
    [
     [
      "privilege_change",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -415,7 +418,8 @@
    [
     [
      "auth_pressure",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -441,11 +445,13 @@
    [
     [
      "auth_pressure",
-     "Yüksek"
+     "Yüksek",
+     null
     ],
     [
      "corr_baseline_shift",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -457,11 +463,13 @@
    [
     [
      "auth_pressure",
-     "Yüksek"
+     "Yüksek",
+     null
     ],
     [
      "corr_baseline_shift",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -473,7 +481,8 @@
    [
     [
      "privilege_change",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -492,11 +501,13 @@
    [
     [
      "auth_pressure",
-     "Yüksek"
+     "Yüksek",
+     null
     ],
     [
      "new_source_login",
-     "Orta"
+     "Orta",
+     null
     ]
    ]
   ],
@@ -508,11 +519,13 @@
    [
     [
      "auth_pressure",
-     "Yüksek"
+     "Yüksek",
+     null
     ],
     [
      "corr_multi_account_source",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -524,11 +537,13 @@
    [
     [
      "auth_pressure",
-     "Yüksek"
+     "Yüksek",
+     null
     ],
     [
      "corr_multi_account_source",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -540,7 +555,8 @@
    [
     [
      "auth_pressure",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -566,7 +582,8 @@
    [
     [
      "new_source_login",
-     "Orta"
+     "Orta",
+     null
     ]
    ]
   ],
@@ -585,11 +602,13 @@
    [
     [
      "auth_pressure",
-     "Yüksek"
+     "Yüksek",
+     null
     ],
     [
      "corr_multi_account_source",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -622,7 +641,8 @@
    [
     [
      "auth_pressure",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -634,11 +654,13 @@
    [
     [
      "auth_pressure",
-     "Yüksek"
+     "Yüksek",
+     null
     ],
     [
      "corr_baseline_shift",
-     "Orta"
+     "Orta",
+     null
     ]
    ]
   ],
@@ -650,7 +672,8 @@
    [
     [
      "auth_pressure",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -662,7 +685,8 @@
    [
     [
      "auth_pressure",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -674,7 +698,8 @@
    [
     [
      "privilege_change",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -693,7 +718,8 @@
    [
     [
      "auth_pressure",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -705,7 +731,8 @@
    [
     [
      "privilege_change",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -731,7 +758,8 @@
    [
     [
      "unusual_login_time",
-     "Orta"
+     "Orta",
+     null
     ]
    ]
   ],
@@ -743,11 +771,13 @@
    [
     [
      "auth_pressure",
-     "Yüksek"
+     "Yüksek",
+     null
     ],
     [
      "corr_multi_account_source",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -759,7 +789,8 @@
    [
     [
      "auth_pressure",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -771,7 +802,8 @@
    [
     [
      "auth_pressure",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -783,7 +815,8 @@
    [
     [
      "privilege_change",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
@@ -795,11 +828,13 @@
    [
     [
      "auth_pressure",
-     "Yüksek"
+     "Yüksek",
+     null
     ],
     [
      "corr_multi_account_source",
-     "Yüksek"
+     "Yüksek",
+     null
     ]
    ]
   ],
