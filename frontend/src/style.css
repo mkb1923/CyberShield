@@ -970,6 +970,10 @@ figcaption {
   letter-spacing: 0;
   width: 120px;
 }
+.breakdown td:nth-child(2) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .breakdown td.up {
   color: var(--high);
 }

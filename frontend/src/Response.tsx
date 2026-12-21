@@ -253,7 +253,7 @@ export default function ResponseCenter({ role }: { role: string }) {
                 <tbody>
                   {d.items.map((a) => (
                     <tr key={a.id}>
-                      <td>{a.id}</td>
+                      <td className="nowrap">{a.id}</td>
                       <td>
                         {ui(a.title)}
                         <br />

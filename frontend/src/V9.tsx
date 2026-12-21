@@ -356,7 +356,7 @@ export function Hunt({ role, route }: { role: string; route: string }) {
       </div>
       {result && (
         <div className="stack">
-          <Panel title={ui("Zaman çizelgesi · ") + result.total.toLocaleString(languageTag()) + " olay"}>
+          <Panel title={ui("Zaman çizelgesi · ") + result.total.toLocaleString(languageTag()) + " " + ui("olay")}>
             {result.timeline.length ? <Bars title={ui("Eşleşen olaylar")} data={result.timeline.map((x) => ({ n: x.n }))} series={[["n", "info", "Olay"]]} labels={result.timeline.map((x) => (result.unit === "day" ? x.t.slice(0, 10) : x.t.slice(5, 16)))} /> : <Empty>{ui("Eşleşen olay yok.")}</Empty>}
           </Panel>
           <Panel title={ui("Sonuçlar")} actions={analyst && picked.length > 0 && <ToIncident ids={picked} />}>
