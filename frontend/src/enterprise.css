@@ -133,3 +133,7 @@ th{text-align:start}
 .detail-toggle:hover{color:var(--accent);background:transparent;text-decoration:underline}
 [dir=rtl] .jump a[aria-current]{border-inline-start:2px solid var(--accent)}
 [dir=rtl] .chart figcaption{direction:ltr}
+
+.observations { max-height: 22rem; overflow: auto; overflow-wrap: anywhere; padding-inline-start: 1.8rem; }
+.observations li { padding-block: .5rem; border-bottom: 1px solid currentColor; font-size: .875rem; }
+.observations time { font-variant-numeric: tabular-nums; }

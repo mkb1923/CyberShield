@@ -19,7 +19,7 @@ function Note({ m }: { m: Msg }) {
 /* ---------- Entity graph ---------- */
 type GNode = { id: string; kind: string; value: string; event_count: number; rule?: string; first: string; last: string };
 type GEdge = { source: string; target: string; event_count: number; evidence: number[]; relation: string };
-type Graph = { nodes: GNode[]; edges: GEdge[]; events_considered: number; truncated: boolean; basis: string };
+type Graph = { observed?: { raw_id: number; at: string; action: string; outcome: string; host: string; account: string; src_ip: string; detections: {alert_id: number; rule: string}[] }[]; observed_truncated?: boolean; nodes: GNode[]; edges: GEdge[]; events_considered: number; truncated: boolean; basis: string };
 const KINDS = ["alert", "account", "ip", "host"] as const;
 
 function layout(nodes: GNode[], w: number, h: number) {
@@ -52,6 +52,14 @@ export function EntityGraph({ id }: { id: number }) {
   const linked = pick ? edges.filter((e) => e.source === pick || e.target === pick) : [];
   return (
     <div className="graph" data-no-translate>
+      {!!data.observed?.length && <details>
+        <summary>{ui("corr.observed")} ({data.observed.length}{data.observed_truncated ? "+" : ""})</summary>
+        <ol className="observations">{data.observed.map(x => <li key={x.raw_id}>
+          <time dateTime={x.at}>{x.at}</time> · #{x.raw_id} <b>{[x.action, x.outcome].filter(Boolean).join(" · ")}</b>
+          <div>{[x.account, x.host, x.src_ip].filter(Boolean).join(" · ")}</div>
+          <small>{x.detections.map(d => "#" + d.alert_id + " " + d.rule).join(" · ")}</small>
+        </li>)}</ol>
+      </details>}
       <svg viewBox="0 0 640 360" role="img" aria-label={t("wb.graph.title")}>
         {edges.map((e) => (
           <line
@@ -423,10 +431,10 @@ export function ComplianceWorkspace({ admin }: { admin: boolean }) {
 }
 
 /* ---------- Correlation V4 settings and rule quality ---------- */
-type CorrCfg = { enabled: string[]; window_hours: number; accounts_threshold: number; admin_threshold: number; risk_threshold: number; recurring_days: number; recurring_threshold: number; baseline_days: number; baseline_factor: number; baseline_min: number; available: { rule: string; title: string }[] };
+type CorrCfg = { cooldown_minutes: number; min_active_days: number; host_baseline: number; behavior_weight: number;  enabled: string[]; window_hours: number; accounts_threshold: number; admin_threshold: number; risk_threshold: number; recurring_days: number; recurring_threshold: number; baseline_days: number; baseline_factor: number; baseline_min: number; available: { rule: string; title: string }[] };
 type Quality = { items: { rule: string; title?: string; triggers: number; reviewed: number; confirmed: number; false_positive_reports: number; analyst_precision: number | null; suppressed: number; deduplicated: number }[]; qualifier?: string; sample_note?: string };
 type Supp = { id: number; rule: string; dimension: string; group_key: string; reason: string; created_by: string; until: string; hits: number };
-const NUMS = ["window_hours", "accounts_threshold", "admin_threshold", "risk_threshold", "recurring_days", "recurring_threshold", "baseline_days", "baseline_factor", "baseline_min"] as const;
+const NUMS = ["cooldown_minutes", "min_active_days", "host_baseline", "behavior_weight", "window_hours", "accounts_threshold", "admin_threshold", "risk_threshold", "recurring_days", "recurring_threshold", "baseline_days", "baseline_factor", "baseline_min"] as const;
 
 export function CorrelationPanel({ admin }: { admin: boolean }) {
   const cfg = useResource<CorrCfg>("correlations/config", [], false);

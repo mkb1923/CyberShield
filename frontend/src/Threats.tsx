@@ -245,6 +245,15 @@ function AlertRow({ a }: { a: Alert }) {
                     <b>{a.details?.intel === "verified" ? ui("Doğrulanmış gösterge") : ui("Sezgisel tespit")}</b>
                   </li>
                 </ul>
+                {a.details?.anomaly_score != null && <p>
+                  <b>{ui("corr.deviation")} {a.details.anomaly_score}/100</b> · {ui("corr.coverage")} {a.details.coverage_pct}% ({a.details.history_days}/{a.details.learning_days})
+                </p>}
+                {a.rule.startsWith("corr_") && !!a.details?.evidence?.length && <details>
+                  <summary>{ui("corr.witnesses")}</summary>
+                  <ol className="observations" data-no-translate>{a.details.evidence.map(x =>
+                    <li key={x.alert_id + ":" + x.source}>#{x.alert_id} · {x.rule} · {x.source}<div>{dt(x.first)}{x.last && x.last !== x.first ? " – " + dt(x.last) : ""}</div></li>
+                  )}</ol>
+                </details>}
                 {a.details?.signatures && a.details.signatures.length > 0 && <p>{ui("İmzalar:")} {a.details.signatures.join(", ")}</p>}
                 {a.details?.samples && a.details.samples.length > 0 && <pre>{a.details.samples.join("\n")}</pre>}
                 <p className="muted">{ui("Kanıt satırları:")} {a.evidence.slice(0, 40).join(", ")}{a.evidence.length > 40 ? " …" : ""}</p>
