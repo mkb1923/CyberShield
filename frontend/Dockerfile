@@ -8,6 +8,6 @@ RUN --mount=type=secret,id=extra_ca,required=false \
     npm ci
 COPY . .
 RUN npm run build
-FROM nginx:1.28-alpine
+FROM nginx:1.31-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /web/dist /usr/share/nginx/html
