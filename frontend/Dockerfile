@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /web
 COPY package*.json ./
 # Optional extra CA (see backend/Dockerfile); verification stays enabled.
